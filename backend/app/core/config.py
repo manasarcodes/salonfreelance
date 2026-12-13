@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import field_validator
 
 
 class Settings(BaseSettings):
@@ -15,6 +16,18 @@ class Settings(BaseSettings):
     PAYMENT_WEBHOOK_SECRET: str = "whsec_white_label_salon_demo_secret"
     CORS_ORIGINS: str = "http://localhost:5178,http://127.0.0.1:5178,http://localhost:5173,http://127.0.0.1:5173,http://localhost:8081,http://127.0.0.1:8081"
 
+    @field_validator("DATABASE_URL", mode="before")
+    @classmethod
+    def normalize_postgres_url(cls, value: str) -> str:
+        # Hosted database providers commonly supply postgres:// or postgresql:// URLs.
+        # This application uses SQLAlchemy's async engine, so use the asyncpg driver.
+        if isinstance(value, str):
+            if value.startswith("postgres://"):
+                return value.replace("postgres://", "postgresql+asyncpg://", 1)
+            if value.startswith("postgresql://"):
+                return value.replace("postgresql://", "postgresql+asyncpg://", 1)
+        return value
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
@@ -26,4 +39,10 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    settings = Settings()
+    if settings.APP_ENV.lower() == "production":
+        if settings.SECRET_KEY == "dev-white-label-salon-secret-key-change-in-production":
+            raise RuntimeError("Set a unique SECRET_KEY before running in production.")
+        if not settings.is_postgres:
+            raise RuntimeError("Production deployments must use a persistent PostgreSQL DATABASE_URL.")
+    return settings

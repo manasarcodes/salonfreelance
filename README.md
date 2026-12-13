@@ -65,3 +65,66 @@ npm run typecheck
 - **Stylist:** `ananya@atelierbeauty.in` / `StylistPass!23`
 - **Client:** `riya@client.in` / `ClientPass!23`
 - **Sample Gift Card:** `GFT-LUXE-2026` (₹2,500)
+
+
+## Deploy the Web + API Together on Vercel
+
+This repository includes a root `vercel.json` configured as a Vercel Services project:
+
+- `web` serves the React + Vite website at `/`.
+- `backend` serves the FastAPI API at `/api/*`.
+- The API rewrite is listed before the frontend catch-all rewrite.
+- No internal service bindings are needed: the browser calls the backend through same-origin `/api/...` URLs.
+- `mobile/` is a separate Expo application and is not deployed as a Vercel web service.
+
+### Important monorepo build detail
+
+The `web` service uses the repository root (`.`) as its build root so npm can install the root workspaces and resolve `packages/shared` and `packages/theme`. Its build command is `npm run build:web`, and its output directory is `web/dist`.
+
+### Vercel project setup
+
+1. Push this repository to GitHub and import it into Vercel.
+2. In the Vercel project Build & Development settings, select **Services** as the framework (Vercel Services is currently in beta; access may depend on your account).
+3. Keep the Vercel project root at the repository root.
+4. Add the backend environment variables listed below.
+5. Connect a hosted PostgreSQL database and set `DATABASE_URL` to its connection string.
+6. Set `APP_ENV=production` and a unique, high-entropy `SECRET_KEY`.
+7. Deploy, then verify `https://YOUR-DOMAIN/api/health` and the website root.
+
+### Required backend environment variables
+
+- `APP_ENV=production`
+- `SECRET_KEY` — generate a unique random secret; do not use the development default.
+- `DATABASE_URL` — hosted PostgreSQL URL. The backend normalizes `postgres://` and `postgresql://` URLs to SQLAlchemy's `asyncpg` driver.
+- `PAYMENT_WEBHOOK_SECRET` — set a real provider webhook secret if payment webhooks are enabled; otherwise keep payment integration disabled until configured.
+- `CORS_ORIGINS` — include the production website origin if you later use a separate frontend domain or the mobile app. Same-origin web requests do not require CORS.
+
+### Database migrations
+
+Run Alembic migrations against the hosted database before enabling live bookings. From the repository root, with the production `DATABASE_URL` available in your shell:
+
+```bash
+cd backend
+python -m pip install -r requirements.txt
+python -m alembic upgrade head
+```
+
+Do not rely on a local SQLite file or run demo seeding automatically in production. Review the seeded demo accounts in this repository and change/remove their credentials before any public launch.
+
+### Local verification
+
+Install workspaces and build the website from the repository root:
+
+```bash
+npm ci
+npm run build:web
+```
+
+For local multi-service routing, use a current Vercel CLI and run `vercel dev` from the repository root. Confirm that `/` serves the website and `/api/health` returns the FastAPI health response.
+
+### Deployment limitations to resolve before accepting real bookings
+
+- Configure a persistent hosted PostgreSQL database and run migrations.
+- Review payment provider credentials/webhooks and notification delivery configuration.
+- Replace demo admin/staff credentials and rotate all production secrets.
+- Test booking creation, concurrent slot booking, login, admin access, and calendar downloads on the deployed URL.
