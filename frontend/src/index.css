@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+:root {
+  /* White-Label Luxury Editorial Design Tokens */
+  --salon-bg: #FAF8F5;
+  --salon-surface: #F3EFE8;
+  --salon-surface-elevated: #FFFFFF;
+  --salon-ink: #1C1917;
+  --salon-ink-muted: #57534E;
+  --salon-taupe: #E6DFD5;
+  --salon-bronze: #9A7B56;
+  --salon-bronze-dark: #7E6242;
+
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: var(--salon-bg);
+    color: var(--salon-ink);
+  }
+
+  h1, h2, h3, h4, .font-editorial {
+    font-family: var(--font-serif);
+  }
+
+  button, a, .font-ui {
+    font-family: var(--font-sans);
+  }
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-editorial-enter {
+  animation: fadeSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.editorial-card-hover {
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s ease, border-color 0.3s ease;
+}
+
+.editorial-card-hover:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 20px 40px -20px rgba(28, 25, 23, 0.14);
+}
