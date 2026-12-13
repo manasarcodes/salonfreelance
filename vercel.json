@@ -9,7 +9,7 @@
     "web": {
       "root": ".",
       "framework": "vite",
-      "installCommand": "npm ci",
+      "installCommand": "rm -f package-lock.json web/package-lock.json && npm install --no-audit --no-fund",
       "buildCommand": "npm run build:web",
       "outputDirectory": "web/dist",
       "rewrites": [
