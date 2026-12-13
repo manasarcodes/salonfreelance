@@ -5,7 +5,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import admin, auth, bookings, catalog, portal
 from app.core.config import get_settings
-from app.core.database import Base, engine
+from app.core.database import engine
+from app.seed import seed_database
 import app.models  # noqa: F401
 
 settings = get_settings()
@@ -13,10 +14,8 @@ settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    # Ensure schema exists in local SQLite dev mode; PostgreSQL uses Alembic migrations.
-    if not settings.is_postgres:
-        async with engine.begin() as conn:
-            await conn.run_sync(Base.metadata.create_all)
+    # Ensure schema and initial catalog/demo data exist on first boot.
+    await seed_database()
     yield
     await engine.dispose()
 

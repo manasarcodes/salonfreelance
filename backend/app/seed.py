@@ -4,6 +4,7 @@ from datetime import datetime, time, timedelta, timezone
 from decimal import Decimal
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 from app.core.database import AsyncSessionLocal, Base, engine
 from app.core.security import hash_password
@@ -34,8 +35,9 @@ async def seed_database() -> None:
         await conn.run_sync(Base.metadata.create_all)
 
     async with AsyncSessionLocal() as db:
-        existing_admin = await db.execute(select(User).where(User.email == "admin@atelierbeauty.in"))
-        if existing_admin.scalar_one_or_none():
+        has_user = (await db.execute(select(User.id).limit(1))).first() is not None
+        has_service = (await db.execute(select(Service.id).limit(1))).first() is not None
+        if has_user or has_service:
             print("Database already seeded.")
             return
 
@@ -476,8 +478,12 @@ async def seed_database() -> None:
             )
         )
 
-        await db.commit()
-        print("Seeded luxury salon database successfully.")
+        try:
+            await db.commit()
+            print("Seeded luxury salon database successfully.")
+        except IntegrityError:
+            await db.rollback()
+            print("Database already seeded by concurrent worker.")
 
 
 if __name__ == "__main__":

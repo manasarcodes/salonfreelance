@@ -1,4 +1,5 @@
 from functools import lru_cache
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import field_validator
 
@@ -19,13 +20,23 @@ class Settings(BaseSettings):
     @field_validator("DATABASE_URL", mode="before")
     @classmethod
     def normalize_postgres_url(cls, value: str) -> str:
-        # Hosted database providers commonly supply postgres:// or postgresql:// URLs.
-        # This application uses SQLAlchemy's async engine, so use the asyncpg driver.
-        if isinstance(value, str):
-            if value.startswith("postgres://"):
-                return value.replace("postgres://", "postgresql+asyncpg://", 1)
-            if value.startswith("postgresql://"):
-                return value.replace("postgresql://", "postgresql+asyncpg://", 1)
+        # Hosted database providers commonly supply postgres:// or postgresql:// URLs
+        # with libpq query params (sslmode, channel_binding) that asyncpg does not accept.
+        if not isinstance(value, str):
+            return value
+        if value.startswith("postgres://"):
+            value = value.replace("postgres://", "postgresql+asyncpg://", 1)
+        elif value.startswith("postgresql://"):
+            value = value.replace("postgresql://", "postgresql+asyncpg://", 1)
+
+        if value.startswith("postgresql+asyncpg://"):
+            parts = urlsplit(value)
+            query = dict(parse_qsl(parts.query, keep_blank_values=True))
+            sslmode = query.pop("sslmode", None)
+            query.pop("channel_binding", None)
+            if sslmode and sslmode != "disable" and "ssl" not in query:
+                query["ssl"] = "verify-full" if sslmode == "verify-full" else "require"
+            value = urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), parts.fragment))
         return value
 
     @property
