@@ -13,7 +13,7 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str = "sqlite+aiosqlite:///./salon_dev.db"
     PAYMENT_WEBHOOK_SECRET: str = "whsec_white_label_salon_demo_secret"
-    CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
+    CORS_ORIGINS: str = "http://localhost:5178,http://127.0.0.1:5178,http://localhost:5173,http://127.0.0.1:5173,http://localhost:8081,http://127.0.0.1:8081"
 
     @property
     def cors_origin_list(self) -> list[str]:

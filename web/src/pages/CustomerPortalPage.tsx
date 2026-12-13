@@ -35,7 +35,6 @@ export function CustomerPortalPage() {
 
   const [tab, setTab] = useState(initialTab);
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
-  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -119,18 +118,18 @@ export function CustomerPortalPage() {
     setAuthError("");
     try {
       if (authMode === "login") {
-        await login(email, password);
+        await login({ phone: phone.trim(), password });
       } else {
-        await register({ name, email, password, phone, marketing_consent: marketingConsent });
+        await register({ name, phone: phone.trim(), password, marketing_consent: marketingConsent });
       }
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : "Authentication failed");
     }
   };
 
-  const quickFillDemo = (demoEmail: string, demoPass: string) => {
+  const quickFillDemo = (demoPhone: string, demoPass: string) => {
     setAuthMode("login");
-    setEmail(demoEmail);
+    setPhone(demoPhone);
     setPassword(demoPass);
   };
 
@@ -248,36 +247,27 @@ export function CustomerPortalPage() {
 
           <form onSubmit={handleAuthSubmit} className="space-y-4">
             {authMode === "register" && (
-              <>
-                <div>
-                  <label className="block text-xs uppercase tracking-wider text-[#57534E] mb-1">Full Name</label>
-                  <input
-                    type="text"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="w-full rounded-xl border border-[#E6DFD5] bg-[#FAF8F5] px-4 py-3 text-sm focus:outline-none focus:border-[#9A7B56]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs uppercase tracking-wider text-[#57534E] mb-1">Phone</label>
-                  <input
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="w-full rounded-xl border border-[#E6DFD5] bg-[#FAF8F5] px-4 py-3 text-sm focus:outline-none focus:border-[#9A7B56]"
-                  />
-                </div>
-              </>
+              <div>
+                <label className="block text-xs uppercase tracking-wider text-[#57534E] mb-1">Full Name</label>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Your full name"
+                  className="w-full rounded-xl border border-[#E6DFD5] bg-[#FAF8F5] px-4 py-3 text-sm focus:outline-none focus:border-[#9A7B56]"
+                />
+              </div>
             )}
 
             <div>
-              <label className="block text-xs uppercase tracking-wider text-[#57534E] mb-1">Email</label>
+              <label className="block text-xs uppercase tracking-wider text-[#57534E] mb-1">Phone Number</label>
               <input
-                type="email"
+                type="tel"
                 required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+91 98201 44120"
                 className="w-full rounded-xl border border-[#E6DFD5] bg-[#FAF8F5] px-4 py-3 text-sm focus:outline-none focus:border-[#9A7B56]"
               />
             </div>
@@ -289,6 +279,7 @@ export function CustomerPortalPage() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                placeholder="give ur own password"
                 className="w-full rounded-xl border border-[#E6DFD5] bg-[#FAF8F5] px-4 py-3 text-sm focus:outline-none focus:border-[#9A7B56]"
               />
             </div>
@@ -334,33 +325,23 @@ export function CustomerPortalPage() {
           </div>
 
           {/* Demo Credentials Helper */}
-          <div className="pt-5 border-t border-[#E6DFD5] space-y-2">
+          <div className="pt-5 border-t border-[#E6DFD5] space-y-3">
             <p className="text-[11px] uppercase tracking-[0.14em] text-[#9A7B56] text-center font-medium">
-              Quick Demo Credentials
+              Quick Demo Client
             </p>
-            <div className="grid grid-cols-3 gap-2 text-[11px]">
-              <button
-                type="button"
-                onClick={() => quickFillDemo("riya@client.in", "ClientPass!23")}
-                className="px-2 py-2 rounded-xl bg-[#F3EFE8] hover:bg-[#E6DFD5] text-[#1C1917] cursor-pointer"
-              >
-                Client
-              </button>
-              <button
-                type="button"
-                onClick={() => quickFillDemo("ananya@atelierbeauty.in", "StylistPass!23")}
-                className="px-2 py-2 rounded-xl bg-[#F3EFE8] hover:bg-[#E6DFD5] text-[#1C1917] cursor-pointer"
-              >
-                Stylist
-              </button>
-              <button
-                type="button"
-                onClick={() => quickFillDemo("admin@atelierbeauty.in", "AtelierAdmin!23")}
-                className="px-2 py-2 rounded-xl bg-[#F3EFE8] hover:bg-[#E6DFD5] text-[#1C1917] cursor-pointer"
-              >
-                Admin
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => quickFillDemo("9820144120", "ClientPass!23")}
+              className="w-full px-3 py-2.5 rounded-xl bg-[#F3EFE8] hover:bg-[#E6DFD5] text-[#1C1917] text-xs font-medium cursor-pointer"
+            >
+              Fill Demo Client (9820144120)
+            </button>
+            <p className="text-center text-[11px] text-[#57534E]">
+              Staff or Admin?{" "}
+              <Link to="/admin" className="underline text-[#9A7B56] hover:text-[#1C1917]">
+                Sign in at Atelier Studio
+              </Link>
+            </p>
           </div>
         </div>
       </div>

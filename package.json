@@ -1,0 +1,16 @@
+{
+  "name": "salon-platform-monorepo",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "web",
+    "mobile"
+  ],
+  "scripts": {
+    "dev:web": "npm --workspace=web run dev",
+    "build:web": "npm --workspace=web run build",
+    "dev:mobile": "npm --workspace=mobile run start",
+    "typecheck:mobile": "npm --workspace=mobile run typecheck",
+    "typecheck": "npm --workspace=web run build && npm --workspace=mobile run typecheck"
+  }
+}

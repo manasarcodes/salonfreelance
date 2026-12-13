@@ -1,0 +1,31 @@
+{
+  "expo": {
+    "name": "BEAUTY · SKIN · HAIR · YOU",
+    "slug": "salon-atelier-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "atelier-salon",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "backgroundColor": "#FAF8F5"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.whitelabel.salonatelier"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#FAF8F5"
+      },
+      "package": "com.whitelabel.salonatelier"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

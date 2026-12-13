@@ -8,15 +8,29 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 # --- Auth ---
 class RegisterRequest(BaseModel):
     name: str = Field(min_length=2, max_length=120)
-    email: EmailStr
-    password: str = Field(min_length=6, max_length=128)
     phone: str = Field(default="", max_length=30)
+    email: EmailStr | None = None
+    password: str = Field(min_length=6, max_length=128)
     marketing_consent: bool = False
+
+    @model_validator(mode="after")
+    def require_phone_or_email(self):
+        digits = "".join(ch for ch in self.phone if ch.isdigit())
+        if not self.email and len(digits) < 6:
+            raise ValueError("Please provide a valid phone number")
+        return self
 
 
 class LoginRequest(BaseModel):
-    email: EmailStr
+    email: EmailStr | None = None
+    phone: str | None = None
     password: str
+
+    @model_validator(mode="after")
+    def require_identifier(self):
+        if not self.email and not (self.phone and self.phone.strip()):
+            raise ValueError("Phone number or email is required")
+        return self
 
 
 class UserOut(BaseModel):

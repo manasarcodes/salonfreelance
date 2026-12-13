@@ -1,10 +1,11 @@
 /**
- * White-Label Salon Configuration & Design Tokens
- * Customize this single file (and CSS variables in index.css) to rebrand for any salon client.
+ * White-Label Salon Configuration & Brand Tokens (@salon/theme)
+ * Customize this single file to rebrand both Web and Native Mobile apps per salon client.
  */
 export interface WhiteLabelConfig {
   brandWordmark: string;
   shortTitle: string;
+  logoMonogram: string;
   tagline: string;
   heroHeadline: string;
   heroSubcopy: string;
@@ -13,9 +14,22 @@ export interface WhiteLabelConfig {
   palette: {
     background: string;
     surface: string;
+    surfaceElevated: string;
     ink: string;
+    inkMuted: string;
     taupe: string;
     bronze: string;
+    bronzeDark: string;
+    success: string;
+    danger: string;
+  };
+  typography: {
+    webSerif: string;
+    webSans: string;
+    mobileSerifRegular: string;
+    mobileSerifMedium: string;
+    mobileSansRegular: string;
+    mobileSansMedium: string;
   };
   announcements: string[];
   contact: {
@@ -49,6 +63,7 @@ export interface WhiteLabelConfig {
 export const SALON_THEME: WhiteLabelConfig = {
   brandWordmark: "BEAUTY · SKIN · HAIR · YOU",
   shortTitle: "Atelier Maison",
+  logoMonogram: "B·S·H·Y",
   tagline:
     "Beauty that feels like you. A little luxury. A lot of confidence. An experience designed around you.",
   heroHeadline: "Beauty that feels like you.",
@@ -59,9 +74,22 @@ export const SALON_THEME: WhiteLabelConfig = {
   palette: {
     background: "#FAF8F5",
     surface: "#F3EFE8",
+    surfaceElevated: "#FFFFFF",
     ink: "#1C1917",
+    inkMuted: "#57534E",
     taupe: "#E6DFD5",
     bronze: "#9A7B56",
+    bronzeDark: "#7E6242",
+    success: "#2E6F40",
+    danger: "#B91C1C",
+  },
+  typography: {
+    webSerif: '"Playfair Display", Georgia, serif',
+    webSans: '"DM Sans", -apple-system, BlinkMacSystemFont, sans-serif',
+    mobileSerifRegular: "PlayfairDisplay_400Regular",
+    mobileSerifMedium: "PlayfairDisplay_500Medium",
+    mobileSansRegular: "DMSans_400Regular",
+    mobileSansMedium: "DMSans_500Medium",
   },
   announcements: [
     "Winter Luminance Ritual · Complimentary Botanical Scalp Spa with any Signature Hair Styling",

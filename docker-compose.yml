@@ -21,7 +21,7 @@ services:
       DATABASE_URL: postgresql+asyncpg://salon:salon_secret@postgres:5432/salon_db
       SECRET_KEY: replace-with-production-jwt-secret
       PAYMENT_WEBHOOK_SECRET: replace-with-payment-webhook-secret
-      CORS_ORIGINS: http://localhost:5173,http://localhost:3000
+      CORS_ORIGINS: http://localhost:5178,http://localhost:5173,http://localhost:8081
     ports:
       - "8000:8000"
     depends_on:
@@ -30,10 +30,12 @@ services:
     command: >
       sh -c "alembic upgrade head && python -m app.seed && uvicorn app.main:app --host 0.0.0.0 --port 8000"
 
-  frontend:
-    build: ./frontend
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
     ports:
-      - "5173:80"
+      - "5178:80"
     depends_on:
       - backend
 

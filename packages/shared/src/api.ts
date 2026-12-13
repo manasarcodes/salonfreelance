@@ -1,0 +1,234 @@
+import type {
+  AnalyticsReport,
+  AuthResponse,
+  AvailableSlot,
+  Booking,
+  CancellationPolicy,
+  ConsultationQuizPayload,
+  ConsultationQuizResponse,
+  CustomerCRM,
+  DayAvailabilitySummary,
+  GiftCard,
+  LoyaltySummary,
+  PaymentInfo,
+  Review,
+  SalonSettings,
+  Service,
+  ServiceDetail,
+  StaffBreak,
+  StaffMember,
+  User,
+} from "./types";
+
+export interface ApiClientConfig {
+  baseUrl?: string;
+  getToken: () => string | null | Promise<string | null>;
+}
+
+export function createSalonApiClient(config: ApiClientConfig) {
+  const baseUrl = (config.baseUrl || "").replace(/\/$/, "");
+
+  async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+    const token = await config.getToken();
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      ...(options.headers as Record<string, string> | undefined),
+    };
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+
+    const response = await fetch(`${baseUrl}${path}`, { ...options, headers });
+    if (!response.ok) {
+      let message = `Request failed (${response.status})`;
+      try {
+        const errBody = await response.json();
+        if (typeof errBody.detail === "string") {
+          message = errBody.detail;
+        } else if (Array.isArray(errBody.detail) && errBody.detail[0]?.msg) {
+          message = errBody.detail[0].msg;
+        }
+      } catch {
+        // ignore non-JSON errors
+      }
+      throw new Error(message);
+    }
+    if (response.status === 204) {
+      return undefined as T;
+    }
+    return response.json() as Promise<T>;
+  }
+
+  return {
+    baseUrl,
+    // Auth
+    register: (body: {
+      name: string;
+      phone: string;
+      password: string;
+      email?: string;
+      marketing_consent?: boolean;
+    }) => request<AuthResponse>("/api/auth/register", { method: "POST", body: JSON.stringify(body) }),
+    login: (body: { email?: string; phone?: string; password: string }) =>
+      request<AuthResponse>("/api/auth/login", { method: "POST", body: JSON.stringify(body) }),
+    me: () => request<User>("/api/auth/me"),
+
+    // Public Catalog & Availability
+    getServices: (category?: string, activeOnly = true) => {
+      const params = new URLSearchParams();
+      if (category && category !== "All") params.set("category", category);
+      params.set("active_only", String(activeOnly));
+      return request<Service[]>(`/api/services?${params.toString()}`);
+    },
+    getServiceDetail: (id: number) => request<ServiceDetail>(`/api/services/${id}`),
+    getStaff: (activeOnly = true) => request<StaffMember[]>(`/api/staff?active_only=${activeOnly}`),
+    getAvailableSlots: (date: string, serviceIds: number[], staffId: number | null) => {
+      const params = new URLSearchParams({
+        date,
+        service_ids: serviceIds.join(","),
+      });
+      if (staffId !== null) params.set("staff_id", String(staffId));
+      return request<AvailableSlot[]>(`/api/availability/slots?${params.toString()}`);
+    },
+    getCalendarAvailability: (
+      year: number,
+      month: number,
+      serviceIds: number[],
+      staffId: number | null
+    ) => {
+      const params = new URLSearchParams({
+        year: String(year),
+        month: String(month),
+        service_ids: serviceIds.join(","),
+      });
+      if (staffId !== null) params.set("staff_id", String(staffId));
+      return request<DayAvailabilitySummary[]>(`/api/availability/calendar?${params.toString()}`);
+    },
+    getCancellationPolicy: () => request<CancellationPolicy>("/api/policies/cancellation"),
+    getPublicReviews: (galleryOnly = false, category?: string) => {
+      const params = new URLSearchParams({ gallery_only: String(galleryOnly) });
+      if (category && category !== "All") params.set("category", category);
+      return request<Review[]>(`/api/reviews?${params.toString()}`);
+    },
+
+    // Consultation Quiz
+    submitQuiz: (payload: ConsultationQuizPayload) =>
+      request<ConsultationQuizResponse>("/api/consultation/quiz", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    getMyQuiz: () => request<ConsultationQuizResponse>("/api/consultation/quiz"),
+
+    // Bookings & Payments
+    createBooking: (payload: {
+      service_ids: number[];
+      staff_id: number | null;
+      start_at: string;
+      customer_name: string;
+      customer_phone: string;
+      customer_email: string;
+      consultation_notes: string;
+      consultation_quiz: ConsultationQuizPayload | null;
+      reminder_consent: boolean;
+      marketing_consent: boolean;
+      gift_card_code: string | null;
+      pay_now: boolean;
+    }) => request<Booking>("/api/bookings", { method: "POST", body: JSON.stringify(payload) }),
+    verifyPayment: (appointmentId: number, providerReference: string) =>
+      request<PaymentInfo>("/api/payments/verify", {
+        method: "POST",
+        body: JSON.stringify({ appointment_id: appointmentId, provider_reference: providerReference }),
+      }),
+    getMyBookings: () => request<Booking[]>("/api/bookings/me"),
+    getBookingByRef: (ref: string) => request<Booking>(`/api/bookings/ref/${encodeURIComponent(ref)}`),
+    getIcsUrl: (appointmentId: number) => `${baseUrl}/api/bookings/${appointmentId}/ics`,
+    rescheduleBooking: (id: number, start_at: string, staff_id?: number | null) =>
+      request<Booking>(`/api/bookings/${id}/reschedule`, {
+        method: "PATCH",
+        body: JSON.stringify({ start_at, staff_id: staff_id ?? null }),
+      }),
+    updateBookingStatus: (id: number, status: Booking["status"]) =>
+      request<Booking>(`/api/bookings/${id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+      }),
+
+    // Customer Portal
+    getLoyalty: () => request<LoyaltySummary>("/api/portal/loyalty"),
+    redeemLoyalty: (points: number, reward_name: string) =>
+      request<LoyaltySummary>("/api/portal/loyalty/redeem", {
+        method: "POST",
+        body: JSON.stringify({ points, reward_name }),
+      }),
+    getMyGiftCards: () => request<GiftCard[]>("/api/portal/gift-cards"),
+    purchaseGiftCard: (recipient_email: string, amount: number) =>
+      request<GiftCard>("/api/portal/gift-cards", {
+        method: "POST",
+        body: JSON.stringify({ recipient_email, amount }),
+      }),
+    checkGiftCardBalance: (code: string) =>
+      request<{
+        code: string;
+        remaining_balance: string;
+        initial_balance: string;
+        expires_at: string;
+        active: boolean;
+      }>(`/api/portal/gift-cards/check/${encodeURIComponent(code)}`),
+    submitReview: (payload: {
+      appointment_id: number | null;
+      rating: number;
+      comment: string;
+      consent_gallery: boolean;
+    }) => request<Review>("/api/portal/reviews", { method: "POST", body: JSON.stringify(payload) }),
+
+    // Admin & Staff
+    getAdminReports: () => request<AnalyticsReport>("/api/admin/reports"),
+    getAdminAppointments: (statusFilter = "all") =>
+      request<Booking[]>(`/api/admin/appointments?status_filter=${encodeURIComponent(statusFilter)}`),
+    getSalonSettings: () => request<SalonSettings>("/api/admin/settings"),
+    updateSalonSettings: (payload: Partial<SalonSettings>) =>
+      request<SalonSettings>("/api/admin/settings", { method: "PATCH", body: JSON.stringify(payload) }),
+    createService: (payload: Omit<Service, "id">) =>
+      request<Service>("/api/admin/services", { method: "POST", body: JSON.stringify(payload) }),
+    updateService: (id: number, payload: Partial<Omit<Service, "id">>) =>
+      request<Service>(`/api/admin/services/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
+    createStaff: (payload: {
+      name: string;
+      email?: string;
+      password?: string;
+      bio: string;
+      specialty: string;
+      avatar_url: string;
+      service_ids: number[];
+      hours: { weekday: number; start_time: string; end_time: string }[];
+    }) => request<StaffMember>("/api/admin/staff", { method: "POST", body: JSON.stringify(payload) }),
+    updateStaff: (
+      id: number,
+      payload: { name?: string; bio?: string; specialty?: string; active?: boolean; service_ids?: number[] }
+    ) => request<StaffMember>(`/api/admin/staff/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
+    setStaffHours: (id: number, hours: { weekday: number; start_time: string; end_time: string }[]) =>
+      request(`/api/admin/staff/${id}/hours`, { method: "PUT", body: JSON.stringify(hours) }),
+    getStaffBreaks: (id: number) => request<StaffBreak[]>(`/api/admin/staff/${id}/breaks`),
+    addStaffBreak: (id: number, payload: { start_at: string; end_at: string; reason: string }) =>
+      request<StaffBreak>(`/api/admin/staff/${id}/breaks`, { method: "POST", body: JSON.stringify(payload) }),
+    deleteStaffBreak: (breakId: number) =>
+      request<void>(`/api/admin/staff/breaks/${breakId}`, { method: "DELETE" }),
+    getCustomersCRM: () => request<CustomerCRM[]>("/api/admin/customers"),
+    updateCustomerNotes: (customerId: number, internal_notes: string) =>
+      request<CustomerCRM>(`/api/admin/customers/${customerId}/notes`, {
+        method: "PATCH",
+        body: JSON.stringify({ internal_notes }),
+      }),
+    adjustCustomerLoyalty: (customer_id: number, points: number, reason: string) =>
+      request("/api/admin/loyalty/adjust", {
+        method: "POST",
+        body: JSON.stringify({ customer_id, points, reason }),
+      }),
+    getAdminReviews: () => request<Review[]>("/api/admin/reviews"),
+    moderateReview: (reviewId: number, approved: boolean, consent_gallery?: boolean) =>
+      request<Review>(`/api/admin/reviews/${reviewId}`, {
+        method: "PATCH",
+        body: JSON.stringify({ approved, consent_gallery }),
+      }),
+  };
+}

@@ -348,3 +348,26 @@ async def test_rbac_loyalty_and_webhook_verification(test_client: AsyncClient):
     )
     assert loyalty_res.status_code == 200
     assert loyalty_res.json()["total_points"] >= 140
+
+
+async def test_phone_registration_and_phone_login(test_client: AsyncClient):
+    reg_res = await test_client.post(
+        "/api/auth/register",
+        json={
+            "name": "Tara Rao",
+            "phone": "+91 98765 43210",
+            "password": "MyCustomPassword!1",
+            "marketing_consent": True,
+        },
+    )
+    assert reg_res.status_code == 201
+    assert reg_res.json()["user"]["name"] == "Tara Rao"
+
+    # Login using 10-digit local phone format without +91 or spaces
+    login_res = await test_client.post(
+        "/api/auth/login",
+        json={"phone": "9876543210", "password": "MyCustomPassword!1"},
+    )
+    assert login_res.status_code == 200
+    assert login_res.json()["user"]["name"] == "Tara Rao"
+

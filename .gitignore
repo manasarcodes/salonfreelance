@@ -8,13 +8,19 @@ backend/.venv/
 *.db-wal
 *.sqlite
 *.sqlite3
-*.tsbuildinfo
 backend/.env
 .env
 
-# Node / Frontend
+# Node / Web / Mobile / Workspaces
+node_modules/
+**/node_modules/
+web/dist/
 frontend/node_modules/
 frontend/dist/
+mobile/.expo/
+mobile/dist/
+mobile/web-build/
+*.tsbuildinfo
 npm-debug.log*
 
 # OS / Editor

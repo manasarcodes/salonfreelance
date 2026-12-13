@@ -2,15 +2,17 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import { api, getStoredToken, setStoredToken } from "../lib/api";
 import type { User } from "../types/salon";
 
+type LoginPayload = { email?: string; phone?: string; password: string };
+
 interface AuthContextValue {
   user: User | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<User>;
+  login: (emailOrPayload: string | LoginPayload, password?: string) => Promise<User>;
   register: (payload: {
     name: string;
-    email: string;
-    password: string;
     phone: string;
+    password: string;
+    email?: string;
     marketing_consent: boolean;
   }) => Promise<User>;
   logout: () => void;
@@ -35,8 +37,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .finally(() => setLoading(false));
   }, []);
 
-  const login = async (email: string, password: string) => {
-    const res = await api.login({ email, password });
+  const login = async (emailOrPayload: string | LoginPayload, password?: string) => {
+    const body: LoginPayload =
+      typeof emailOrPayload === "string"
+        ? { email: emailOrPayload, password: password || "" }
+        : emailOrPayload;
+    const res = await api.login(body);
     setStoredToken(res.access_token);
     setUser(res.user);
     return res.user;
@@ -44,9 +50,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const register = async (payload: {
     name: string;
-    email: string;
-    password: string;
     phone: string;
+    password: string;
+    email?: string;
     marketing_consent: boolean;
   }) => {
     const res = await api.register(payload);
