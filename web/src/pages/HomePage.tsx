@@ -659,10 +659,14 @@ export function HomePage() {
               </h2>
             </div>
 
-            <div role="tablist" aria-label="Gallery display" className="flex gap-2 rounded-full border border-[#C6A77B]/20 bg-[#252321]/50 p-1.5">
+            <div
+              role="tablist"
+              aria-label={t.home.galleryDisplayLabel}
+              className="flex gap-2 rounded-full border border-[#C6A77B]/20 bg-[#252321]/50 p-1.5"
+            >
               {[
-                { id: "photos", label: "Photo Gallery" },
-                { id: "videos", label: "Video Gallery" },
+                { id: "photos", label: t.home.photoGallery },
+                { id: "videos", label: t.home.videoGallery },
               ].map((item) => (
                 <button
                   key={item.id}
@@ -684,7 +688,11 @@ export function HomePage() {
 
           {galleryTab === "photos" && (
             <>
-          <div className="flex flex-wrap gap-2 mb-8" role="tablist" aria-label="Photo gallery categories">
+          <div
+            className="flex flex-wrap gap-2 mb-8"
+            role="tablist"
+            aria-label={t.home.photoGalleryCategories}
+          >
             {GALLERY_CATEGORIES.map((cat) => (
               <button
                 key={cat}

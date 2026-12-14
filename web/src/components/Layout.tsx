@@ -3,9 +3,11 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Calendar, Menu, ShieldCheck, Sparkles, User as UserIcon, X } from "lucide-react";
 import { SALON_THEME } from "../config/theme";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
+  const { lang, setLang, t } = useLanguage();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [newsletterEmail, setNewsletterEmail] = useState("");
@@ -54,7 +56,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   };
 
   const portalLink = "/portal";
-  const portalLabel = "Client Portal";
+  const portalLabel = t.nav.clientPortal;
 
   const isFloatingHero = isHome && !scrolled;
 
@@ -92,12 +94,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 isFloatingHero ? "text-[#C6A77B]" : "text-[#3D302C]/65"
               }`}
             >
-              Paris · Bengaluru
+              {t.brand.cities}
             </span>
           </Link>
 
           <nav
-            aria-label="Primary Navigation"
+            aria-label={t.nav.ariaLabel}
             className={`hidden xl:flex items-center gap-6 text-[12px] font-medium tracking-[0.14em] uppercase ${
               isFloatingHero ? "text-[#F3EDE4]/90" : "text-[#3D302C]/80"
             }`}
@@ -107,43 +109,43 @@ export function Layout({ children }: { children: React.ReactNode }) {
               onClick={() => isHome && window.scrollTo({ top: 0, behavior: "smooth" })}
               className="hover:text-[#C6A77B] transition-colors whitespace-nowrap"
             >
-              Home
+              {t.nav.home}
             </Link>
             <Link
               to="/services?experience=women"
               className="hover:text-[#C6A77B] transition-colors whitespace-nowrap"
             >
-              Women
+              {t.nav.women}
             </Link>
             <Link
               to="/men-services"
               className="hover:text-[#C6A77B] transition-colors whitespace-nowrap"
             >
-              Men
+              {t.nav.men}
             </Link>
             <Link to="/services" className="hover:text-[#C6A77B] transition-colors whitespace-nowrap">
-              Services
+              {t.nav.services}
             </Link>
             <button
               type="button"
               onClick={() => handleSectionLink("#experts")}
               className="hover:text-[#C6A77B] transition-colors uppercase cursor-pointer whitespace-nowrap"
             >
-              Our Stylists
+              {t.nav.ourStylists}
             </button>
             <button
               type="button"
               onClick={() => handleSectionLink("#gallery")}
               className="hover:text-[#C6A77B] transition-colors uppercase cursor-pointer whitespace-nowrap"
             >
-              Gallery
+              {t.nav.gallery}
             </button>
             <button
               type="button"
               onClick={() => handleSectionLink("#contact")}
               className="hover:text-[#C6A77B] transition-colors uppercase cursor-pointer whitespace-nowrap"
             >
-              Contact
+              {t.nav.contact}
             </button>
           </nav>
 
@@ -155,10 +157,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   ? "text-[#F3EDE4]/85 hover:text-[#C6A77B]"
                   : "text-[#3D302C]/80 hover:text-[#C6A77B]"
               }`}
-              title="Admin Portal"
+              title={t.nav.adminPortal}
             >
               <ShieldCheck className="w-3.5 h-3.5 text-[#C6A77B]" />
-              <span>Admin</span>
+              <span>{t.nav.admin}</span>
             </Link>
             <Link
               to={portalLink}
@@ -182,7 +184,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     : "text-[#3D302C]/60 hover:text-[#252321]"
                 }`}
               >
-                Sign out
+                {t.nav.signOut}
               </button>
             )}
             <Link
@@ -193,15 +195,45 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   : "bg-[#252321] hover:bg-[#C6A77B] text-[#F3EDE4] hover:text-[#252321]"
               }`}
             >
-              Book Appointment
+              {t.nav.bookAppointment}
             </Link>
+          </div>
+
+          <div
+            className={`flex items-center gap-1 rounded-full border p-1 shrink-0 ${
+              isFloatingHero
+                ? "border-[#F3EDE4]/25 bg-[#252321]/30"
+                : "border-[#3D302C]/15 bg-[#F3EDE4]/80"
+            }`}
+            aria-label={t.language.select}
+          >
+            {([
+              { value: "en", label: t.language.english },
+              { value: "kn", label: t.language.kannada },
+            ] as const).map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => setLang(option.value)}
+                aria-pressed={lang === option.value}
+                className={`rounded-full px-2.5 py-2 text-[10px] sm:text-[11px] font-medium transition-colors cursor-pointer ${
+                  lang === option.value
+                    ? "bg-[#C6A77B] text-[#252321]"
+                    : isFloatingHero
+                    ? "text-[#F3EDE4]/85 hover:text-[#C6A77B]"
+                    : "text-[#3D302C]/80 hover:text-[#C6A77B]"
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
           </div>
 
           <button
             type="button"
             className="xl:hidden p-2 rounded-full transition-colors cursor-pointer"
             onClick={() => setMobileMenuOpen((v) => !v)}
-            aria-label="Toggle navigation menu"
+            aria-label={t.nav.toggleMenu}
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -212,51 +244,51 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <div className="xl:hidden mt-2 max-w-[1380px] mx-auto rounded-3xl border border-[#C6A77B]/30 bg-[#252321]/96 backdrop-blur-xl text-[#F3EDE4] px-6 py-6 space-y-5 shadow-2xl">
             <div className="grid grid-cols-2 gap-3 text-xs font-medium tracking-[0.14em] uppercase">
               <Link to="/" onClick={() => setMobileMenuOpen(false)} className="py-2 hover:text-[#C6A77B]">
-                Home
+                {t.nav.home}
               </Link>
               <Link
                 to="/services?experience=women"
                 onClick={() => setMobileMenuOpen(false)}
                 className="py-2 hover:text-[#C6A77B]"
               >
-                Women
+                {t.nav.women}
               </Link>
               <Link
                 to="/men-services"
                 onClick={() => setMobileMenuOpen(false)}
                 className="py-2 hover:text-[#C6A77B]"
               >
-                Men
+                {t.nav.men}
               </Link>
               <Link to="/services" onClick={() => setMobileMenuOpen(false)} className="py-2 hover:text-[#C6A77B]">
-                Services
+                {t.nav.services}
               </Link>
               <button
                 type="button"
                 onClick={() => handleSectionLink("#experts")}
                 className="text-left py-2 uppercase hover:text-[#C6A77B]"
               >
-                Our Stylists
+                {t.nav.ourStylists}
               </button>
               <button
                 type="button"
                 onClick={() => handleSectionLink("#gallery")}
                 className="text-left py-2 uppercase hover:text-[#C6A77B]"
               >
-                Gallery
+                {t.nav.gallery}
               </button>
               <button
                 type="button"
                 onClick={() => handleSectionLink("#contact")}
                 className="text-left py-2 uppercase hover:text-[#C6A77B]"
               >
-                Contact
+                {t.nav.contact}
               </button>
               <Link to={portalLink} onClick={() => setMobileMenuOpen(false)} className="py-2 text-[#C6A77B]">
                 {portalLabel}
               </Link>
               <Link to="/admin" onClick={() => setMobileMenuOpen(false)} className="py-2 text-[#C6A77B]">
-                Admin
+                {t.nav.admin}
               </Link>
             </div>
             <div className="pt-2 border-t border-[#F3EDE4]/10 flex flex-col sm:flex-row gap-3">
@@ -265,14 +297,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 onClick={() => setMobileMenuOpen(false)}
                 className="flex-1 text-center bg-[#C6A77B] text-[#252321] text-xs font-semibold tracking-[0.15em] uppercase px-6 py-3.5 rounded-full"
               >
-                Book Appointment
+                {t.nav.bookAppointment}
               </Link>
               <Link
                 to="/consultation"
                 onClick={() => setMobileMenuOpen(false)}
                 className="flex-1 text-center border border-[#F3EDE4]/25 text-[#F3EDE4] text-xs font-medium tracking-[0.14em] uppercase px-6 py-3.5 rounded-full"
               >
-                Consultation Quiz
+                {t.nav.consultationQuiz}
               </Link>
             </div>
           </div>
@@ -289,7 +321,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         >
           <Sparkles className="w-3.5 h-3.5 text-[#C6A77B] transition-transform duration-300 group-hover:rotate-12" />
           <span className="text-[11px] font-medium uppercase tracking-[0.16em]">
-            Book Your Experience
+            {t.nav.bookYourExperience}
           </span>
           <span className="w-7 h-7 rounded-full bg-[#C6A77B] text-[#252321] flex items-center justify-center transition-transform duration-300 group-hover:scale-105">
             <Calendar className="w-3.5 h-3.5" />
@@ -310,62 +342,62 @@ export function Layout({ children }: { children: React.ReactNode }) {
               </p>
             </div>
             <p className="text-sm text-[#F3EDE4]/70 leading-relaxed">
-              An international unisex luxury salon uniting women&apos;s couture hair &amp; skin rituals with precision men&apos;s grooming.
+              {t.footer.description}
             </p>
             <div className="flex gap-5 pt-2 text-xs uppercase tracking-[0.14em] text-[#C6A77B]">
               <a href={SALON_THEME.social.instagram} target="_blank" rel="noreferrer" className="hover:text-[#F3EDE4]">
-                Instagram
+                {t.footer.instagram}
               </a>
               <a href={SALON_THEME.social.pinterest} target="_blank" rel="noreferrer" className="hover:text-[#F3EDE4]">
-                Pinterest
+                {t.footer.pinterest}
               </a>
             </div>
           </div>
 
           <div>
             <h4 className="text-xs uppercase tracking-[0.18em] text-[#C6A77B] font-medium mb-4">
-              Atelier Experiences
+              {t.footer.atelierExperiences}
             </h4>
             <ul className="space-y-2.5 text-sm text-[#F3EDE4]/75">
               <li>
                 <Link to="/services?experience=women" className="hover:text-[#C6A77B] transition-colors">
-                  Women&apos;s Signature Suite
+                  {t.footer.womensSuite}
                 </Link>
               </li>
               <li>
                 <Link to="/men-services" className="hover:text-[#C6A77B] transition-colors">
-                  Men&apos;s Grooming Atelier
+                  {t.footer.mensAtelier}
                 </Link>
               </li>
-              <li><Link to="/services" className="hover:text-[#C6A77B] transition-colors">Full Service Menu</Link></li>
-              <li><Link to="/consultation" className="hover:text-[#C6A77B] transition-colors">Personal Consultation Quiz</Link></li>
-              <li><Link to="/book" className="hover:text-[#C6A77B] transition-colors">Reserve Appointment</Link></li>
-              <li><Link to="/portal" className="hover:text-[#C6A77B] transition-colors">Client Portal &amp; Loyalty</Link></li>
+              <li><Link to="/services" className="hover:text-[#C6A77B] transition-colors">{t.footer.fullServiceMenu}</Link></li>
+              <li><Link to="/consultation" className="hover:text-[#C6A77B] transition-colors">{t.footer.personalConsultationQuiz}</Link></li>
+              <li><Link to="/book" className="hover:text-[#C6A77B] transition-colors">{t.footer.reserveAppointment}</Link></li>
+              <li><Link to="/portal" className="hover:text-[#C6A77B] transition-colors">{t.footer.clientPortalLoyalty}</Link></li>
             </ul>
           </div>
 
           <div>
             <h4 className="text-xs uppercase tracking-[0.18em] text-[#C6A77B] font-medium mb-4">
-              Maison Standards
+              {t.footer.maisonStandards}
             </h4>
             <ul className="space-y-2.5 text-sm text-[#F3EDE4]/70 leading-relaxed">
-              <li>Private women&apos;s &amp; men&apos;s acoustic suites with bespoke refreshment service.</li>
-              <li>Hospital-grade autoclave sterilization across every instrument.</li>
-              <li>12-hour notice for complimentary rescheduling or cancellation.</li>
-              <li>Client consent verified prior to publishing any transformation imagery.</li>
+              <li>{t.footer.standard1}</li>
+              <li>{t.footer.standard2}</li>
+              <li>{t.footer.standard3}</li>
+              <li>{t.footer.standard4}</li>
             </ul>
           </div>
 
           <div>
             <h4 className="text-xs uppercase tracking-[0.18em] text-[#C6A77B] font-medium mb-4">
-              Maison Invitations
+              {t.footer.maisonInvitations}
             </h4>
             <p className="text-sm text-[#F3EDE4]/70 mb-4">
-              Receive seasonal ritual previews and private loyalty privileges.
+              {t.footer.invitationsCopy}
             </p>
             {newsletterSubscribed ? (
               <p className="text-sm text-[#C6A77B] font-medium">
-                Welcome to Maison Lumière. Your private invitation is on its way.
+                {t.footer.invitationSuccess}
               </p>
             ) : (
               <form onSubmit={handleNewsletter} className="flex flex-col gap-2.5">
@@ -374,14 +406,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   required
                   value={newsletterEmail}
                   onChange={(e) => setNewsletterEmail(e.target.value)}
-                  placeholder="Your email address"
+                  placeholder={t.footer.emailPlaceholder}
                   className="bg-[#3D302C]/55 border border-[#C6A77B]/25 rounded-full px-4 py-2.5 text-sm text-[#F3EDE4] placeholder:text-[#F3EDE4]/45 focus:outline-none focus:border-[#C6A77B]"
                 />
                 <button
                   type="submit"
                   className="bg-[#C6A77B] hover:bg-[#F3EDE4] text-[#252321] text-xs font-semibold uppercase tracking-[0.15em] py-2.5 px-5 rounded-full transition-colors cursor-pointer"
                 >
-                  Join Private List
+                  {t.footer.joinPrivateList}
                 </button>
               </form>
             )}
@@ -389,9 +421,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
 
         <div className="border-t border-[#3D302C] py-6 px-6 lg:px-10 text-center sm:flex sm:items-center sm:justify-between max-w-[1380px] mx-auto text-xs text-[#F3EDE4]/55">
-          <span>© {new Date().getFullYear()} LUMIÈRE. {SALON_THEME.tagline}</span>
+          <span>© {new Date().getFullYear()} {t.brand.wordmark}. {t.brand.tagline}</span>
           <span className="block sm:inline mt-2 sm:mt-0">
-            <Link to="/admin" className="hover:text-[#C6A77B] transition-colors">Admin Portal</Link> · Designed Around You
+            <Link to="/admin" className="hover:text-[#C6A77B] transition-colors">{t.nav.adminPortal}</Link> · {t.footer.designedAroundYou}
           </span>
         </div>
       </footer>
