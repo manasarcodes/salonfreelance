@@ -8,7 +8,6 @@ import {
   Check,
   CheckCircle2,
   Clock3,
-  Film,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -28,7 +27,6 @@ import {
   XCircle,
 } from "lucide-react";
 import { formatCurrency } from "../config/theme";
-import { AdminVideoGallery } from "../components/AdminVideoGallery";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
 import type {
@@ -134,7 +132,6 @@ export function AdminDashboardPage() {
   const { user, login, logout, loading: authLoading } = useAuth();
 
   const [active, setActive] = useState<Section>("Overview");
-  const [galleryTab, setGalleryTab] = useState<"photos" | "videos">("photos");
   const [mobile, setMobile] = useState(false);
   const [toast, setToast] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
@@ -1698,71 +1695,44 @@ export function AdminDashboardPage() {
           {/* GALLERY MANAGEMENT */}
           {active === "Gallery Management" && (
             <div className="space-y-4">
-              <div className="flex gap-2">
-                {[
-                  { id: "photos", label: "Photo reviews", icon: Star },
-                  { id: "videos", label: "Video gallery", icon: Film },
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    aria-pressed={galleryTab === tab.id}
-                    onClick={() => setGalleryTab(tab.id as "photos" | "videos")}
-                    className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs transition ${
-                      galleryTab === tab.id
-                        ? "bg-[#252321] text-[#F3EDE4]"
-                        : "border border-[#E2D8CD] bg-white/80 text-[#6B5D54]"
-                    }`}
-                  >
-                    <tab.icon size={14} />
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-              {galleryTab === "videos" ? (
-                <AdminVideoGallery />
-              ) : (
-                <div className="space-y-4">
-                  {reviews.map((r) => (
-                    <div
-                      key={r.id}
-                      className="bg-white/85 border border-[#E2D8CD] rounded-[24px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium text-sm">{r.customer_name}</span>
-                          <span className="inline-flex items-center text-xs text-[#C6A77B]">
-                            <Star size={14} className="fill-[#C6A77B] mr-0.5" /> {r.rating}/5
-                          </span>
-                        </div>
-                        <p className="text-sm text-[#6B5D54]">“{r.comment}”</p>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleModerateReview(r, !r.approved, r.consent_gallery)}
-                          className={`px-4 py-1.5 rounded-full text-xs cursor-pointer ${
-                            r.approved ? "bg-[#E4EFE4] text-[#2E6F40]" : "bg-[#E2D8CD] text-[#6B5D54]"
-                          }`}
-                        >
-                          {r.approved ? "Published" : "Hidden"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleModerateReview(r, r.approved, !r.consent_gallery)}
-                          className={`px-4 py-1.5 rounded-full text-xs cursor-pointer ${
-                            r.consent_gallery
-                              ? "bg-[#252321] text-[#F3EDE4]"
-                              : "border border-[#E2D8CD] text-[#6B5D54]"
-                          }`}
-                        >
-                          {r.consent_gallery ? "In Gallery" : "Not in Gallery"}
-                        </button>
-                      </div>
+              {reviews.map((r) => (
+                <div
+                  key={r.id}
+                  className="bg-white/85 border border-[#E2D8CD] rounded-[24px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-sm">{r.customer_name}</span>
+                      <span className="inline-flex items-center text-xs text-[#C6A77B]">
+                        <Star size={14} className="fill-[#C6A77B] mr-0.5" /> {r.rating}/5
+                      </span>
                     </div>
-                  ))}
+                    <p className="text-sm text-[#6B5D54]">“{r.comment}”</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleModerateReview(r, !r.approved, r.consent_gallery)}
+                      className={`px-4 py-1.5 rounded-full text-xs cursor-pointer ${
+                        r.approved ? "bg-[#E4EFE4] text-[#2E6F40]" : "bg-[#E2D8CD] text-[#6B5D54]"
+                      }`}
+                    >
+                      {r.approved ? "Published" : "Hidden"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleModerateReview(r, r.approved, !r.consent_gallery)}
+                      className={`px-4 py-1.5 rounded-full text-xs cursor-pointer ${
+                        r.consent_gallery
+                          ? "bg-[#252321] text-[#F3EDE4]"
+                          : "border border-[#E2D8CD] text-[#6B5D54]"
+                      }`}
+                    >
+                      {r.consent_gallery ? "In Gallery" : "Not in Gallery"}
+                    </button>
+                  </div>
                 </div>
-              )}
+              ))}
             </div>
           )}
 
