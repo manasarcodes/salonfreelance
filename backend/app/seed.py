@@ -198,16 +198,37 @@ MENS_SERVICES_CATALOG: list[dict] = [
 ]
 
 
+def _ensure_column(
+    sync_conn,
+    insp,
+    table: str,
+    column: str,
+    ddl_type: str,
+) -> None:
+    """Add a missing column idempotently across PostgreSQL (concurrency-safe) and SQLite."""
+    if not insp.has_table(table):
+        return
+    if sync_conn.dialect.name == "postgresql":
+        sync_conn.execute(text(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {column} {ddl_type}"))
+        return
+    cols = {c["name"] for c in insp.get_columns(table)}
+    if column not in cols:
+        sync_conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {ddl_type}"))
+
+
 def _ensure_unisex_columns_sync(sync_conn) -> None:
     insp = inspect(sync_conn)
-    if insp.has_table("services"):
-        svc_cols = {c["name"] for c in insp.get_columns("services")}
-        if "gender" not in svc_cols:
-            sync_conn.execute(text("ALTER TABLE services ADD COLUMN gender VARCHAR(16) NOT NULL DEFAULT 'women'"))
-    if insp.has_table("staff"):
-        stf_cols = {c["name"] for c in insp.get_columns("staff")}
-        if "gender" not in stf_cols:
-            sync_conn.execute(text("ALTER TABLE staff ADD COLUMN gender VARCHAR(16) NOT NULL DEFAULT 'female'"))
+    _ensure_column(sync_conn, insp, "services", "gender", "VARCHAR(16) NOT NULL DEFAULT 'women'")
+    _ensure_column(sync_conn, insp, "staff", "gender", "VARCHAR(16) NOT NULL DEFAULT 'female'")
+    _ensure_column(sync_conn, insp, "payments", "razorpay_order_id", "VARCHAR(120)")
+    _ensure_column(sync_conn, insp, "payments", "razorpay_payment_id", "VARCHAR(120)")
+    if insp.has_table("payments"):
+        sync_conn.execute(
+            text("CREATE INDEX IF NOT EXISTS ix_payments_razorpay_order_id ON payments (razorpay_order_id)")
+        )
+        sync_conn.execute(
+            text("CREATE INDEX IF NOT EXISTS ix_payments_razorpay_payment_id ON payments (razorpay_payment_id)")
+        )
 
 
 async def ensure_unisex_catalog() -> None:
