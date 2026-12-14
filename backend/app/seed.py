@@ -3,7 +3,7 @@ import json
 from datetime import datetime, time, timedelta, timezone
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import inspect, select, text
 from sqlalchemy.exc import IntegrityError
 
 from app.core.database import AsyncSessionLocal, Base, engine
@@ -30,15 +30,304 @@ from app.models.salon import (
 from app.services.availability import SALON_TZ, local_dt_to_utc
 
 
+MENS_SERVICES_CATALOG: list[dict] = [
+    # HAIR SERVICES
+    {
+        "name": "Classic Haircut",
+        "category": "Hair Services",
+        "description": "Tailored scissor and clipper architecture with precision nape detailing, invigorating wash, and natural style finish.",
+        "price": Decimal("599.00"),
+        "duration_minutes": 45,
+        "image_url": "/images/men-haircut.jpg",
+    },
+    {
+        "name": "Premium Haircut",
+        "category": "Hair Services",
+        "description": "Director-level structural consultation, bespoke scissor tapering, hot-towel scalp massage, and matte botanical styling.",
+        "price": Decimal("999.00"),
+        "duration_minutes": 60,
+        "image_url": "/images/hero-men.jpg",
+    },
+    {
+        "name": "Hair Styling",
+        "category": "Hair Services",
+        "description": "Red-carpet or executive blow-dry shaping with weightless clay or satin pomade for lasting editorial hold.",
+        "price": Decimal("699.00"),
+        "duration_minutes": 45,
+        "image_url": "/images/men-haircut.jpg",
+    },
+    {
+        "name": "Hair Wash & Conditioning",
+        "category": "Hair Services",
+        "description": "Purifying cedarwood cleanse, cooling peppermint scalp massage, and protein-balanced conditioning rinse.",
+        "price": Decimal("449.00"),
+        "duration_minutes": 30,
+        "image_url": "/images/men-haircut.jpg",
+    },
+    {
+        "name": "Hair Spa",
+        "category": "Hair Services",
+        "description": "Steamed botanical infusion and pressure-point cranial massage to restore scalp vitality and supple hair texture.",
+        "price": Decimal("1299.00"),
+        "duration_minutes": 60,
+        "image_url": "/images/men-facial.jpg",
+    },
+    {
+        "name": "Hair Colouring",
+        "category": "Hair Services",
+        "description": "Natural-looking grey blending or tonal espresso gloss formulated ammonia-free for seamless, subtle coverage.",
+        "price": Decimal("1799.00"),
+        "duration_minutes": 75,
+        "image_url": "/images/hero-men.jpg",
+    },
+    {
+        "name": "Hair Smoothening",
+        "category": "Hair Services",
+        "description": "Taming keratin smoothing ritual that softens coarse waves and eliminates frizz while preserving natural movement.",
+        "price": Decimal("3499.00"),
+        "duration_minutes": 120,
+        "image_url": "/images/men-haircut.jpg",
+    },
+    {
+        "name": "Hair Treatment",
+        "category": "Hair Services",
+        "description": "Targeted peptide follicle strengthening and anti-breakage scalp therapy designed for density and resilience.",
+        "price": Decimal("1899.00"),
+        "duration_minutes": 60,
+        "image_url": "/images/men-facial.jpg",
+    },
+    # BEARD & GROOMING
+    {
+        "name": "Beard Trim",
+        "category": "Beard & Grooming",
+        "description": "Uniform length calibration, neckline precision tidy, and nourishing argan-bergamot beard oil finish.",
+        "price": Decimal("399.00"),
+        "duration_minutes": 30,
+        "image_url": "/images/men-beard.jpg",
+    },
+    {
+        "name": "Beard Styling",
+        "category": "Beard & Grooming",
+        "description": "Jawline-enhancing fade sculpting with steamed eucalyptus towel wrap and conditioning balm.",
+        "price": Decimal("599.00"),
+        "duration_minutes": 45,
+        "image_url": "/images/men-beard.jpg",
+    },
+    {
+        "name": "Beard Shaping",
+        "category": "Beard & Grooming",
+        "description": "Crisp cheek-line razor detailing, symmetry balancing, and cooling sandalwood post-shave mist.",
+        "price": Decimal("499.00"),
+        "duration_minutes": 30,
+        "image_url": "/images/men-beard.jpg",
+    },
+    {
+        "name": "Haircut + Beard Combo",
+        "category": "Beard & Grooming",
+        "description": "Our signature architectural haircut paired with full hot-towel beard sculpting and straight-razor contouring.",
+        "price": Decimal("1299.00"),
+        "duration_minutes": 75,
+        "image_url": "/images/hero-men.jpg",
+    },
+    {
+        "name": "Premium Grooming Package",
+        "category": "Beard & Grooming",
+        "description": "Precision cut, eucalyptus hot-towel beard ritual, express eye de-puff, and relaxing shoulder massage.",
+        "price": Decimal("1999.00"),
+        "duration_minutes": 90,
+        "image_url": "/images/men-beard.jpg",
+    },
+    # SKIN & FACIAL
+    {
+        "name": "Men's Classic Facial",
+        "category": "Skin & Facial",
+        "description": "Gentle enzymatic exfoliation, steam extraction, and calming niacinamide hydration tailored for thicker male skin.",
+        "price": Decimal("1299.00"),
+        "duration_minutes": 60,
+        "image_url": "/images/men-facial.jpg",
+    },
+    {
+        "name": "Deep Cleansing Facial",
+        "category": "Skin & Facial",
+        "description": "Activated bamboo charcoal detox mask, ultrasonic pore clearing, and soothing azulene barrier recovery.",
+        "price": Decimal("1699.00"),
+        "duration_minutes": 60,
+        "image_url": "/images/men-facial.jpg",
+    },
+    {
+        "name": "Tan Removal",
+        "category": "Skin & Facial",
+        "description": "Brightening botanical peel and vitamin-C infusion to visibly even sun-exposed skin tone and dullness.",
+        "price": Decimal("999.00"),
+        "duration_minutes": 45,
+        "image_url": "/images/men-facial.jpg",
+    },
+    {
+        "name": "Skin Rejuvenation",
+        "category": "Skin & Facial",
+        "description": "Clinical hyperbaric oxygen mist and cryo-lymphatic sculpting to firm contours and erase fatigue.",
+        "price": Decimal("2299.00"),
+        "duration_minutes": 75,
+        "image_url": "/images/men-facial.jpg",
+    },
+    # PREMIUM PACKAGES
+    {
+        "name": "Executive Grooming Package",
+        "category": "Premium Packages",
+        "description": "Premium Haircut, Beard Styling, and Express Charcoal Detox Facial engineered for boardroom & travel readiness.",
+        "price": Decimal("2799.00"),
+        "duration_minutes": 105,
+        "image_url": "/images/hero-men.jpg",
+    },
+    {
+        "name": "Complete Makeover Package",
+        "category": "Premium Packages",
+        "description": "Full hair architecture cut, Hair Spa, Beard Sculpt, and Skin Rejuvenation session inside a private suite.",
+        "price": Decimal("4499.00"),
+        "duration_minutes": 150,
+        "image_url": "/images/men-haircut.jpg",
+    },
+    {
+        "name": "Hair & Beard Luxury Package",
+        "category": "Premium Packages",
+        "description": "Precision haircut, natural grey-blending gloss or hair spa, and steamed cedarwood beard ritual.",
+        "price": Decimal("2299.00"),
+        "duration_minutes": 90,
+        "image_url": "/images/men-beard.jpg",
+    },
+]
+
+
+def _ensure_unisex_columns_sync(sync_conn) -> None:
+    insp = inspect(sync_conn)
+    if insp.has_table("services"):
+        svc_cols = {c["name"] for c in insp.get_columns("services")}
+        if "gender" not in svc_cols:
+            sync_conn.execute(text("ALTER TABLE services ADD COLUMN gender VARCHAR(16) NOT NULL DEFAULT 'women'"))
+    if insp.has_table("staff"):
+        stf_cols = {c["name"] for c in insp.get_columns("staff")}
+        if "gender" not in stf_cols:
+            sync_conn.execute(text("ALTER TABLE staff ADD COLUMN gender VARCHAR(16) NOT NULL DEFAULT 'female'"))
+
+
+async def ensure_unisex_catalog() -> None:
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+        await conn.run_sync(_ensure_unisex_columns_sync)
+
+    async with AsyncSessionLocal() as db:
+        has_men = (await db.execute(select(Service.id).where(Service.gender == "men").limit(1))).first() is not None
+        if has_men:
+            return
+
+        # Ensure Kabir Khanna is tagged male so he joins the Men's atelier roster alongside dedicated men's directors
+        kabir_res = await db.execute(select(Staff).where(Staff.name == "Kabir Khanna"))
+        kabir = kabir_res.scalar_one_or_none()
+        if kabir and kabir.gender != "male":
+            kabir.gender = "male"
+
+        # Add dedicated male stylists if not present
+        male_staff: list[Staff] = []
+        if kabir:
+            male_staff.append(kabir)
+
+        male_profiles = [
+            {
+                "email": "rohan@lumieresalon.in",
+                "name": "Rohan Rathore",
+                "specialty": "Master Barber & Men's Hair Director",
+                "bio": "10 years crafting sharp architectural tapers, bespoke scissor cuts, and tailored beard contours across London and Mumbai.",
+                "avatar_url": "/images/stylist-male-1.jpg",
+            },
+            {
+                "email": "vikram@lumieresalon.in",
+                "name": "Vikramaditya Sen",
+                "specialty": "Men's Grooming & Dermal Specialist",
+                "bio": "Certified clinical aesthetician specializing in men's barrier recovery, charcoal oxygen facials, and hot-towel razor rituals.",
+                "avatar_url": "/images/stylist-male-2.jpg",
+            },
+        ]
+
+        for prof in male_profiles:
+            existing_st = (await db.execute(select(Staff).where(Staff.name == prof["name"]))).scalar_one_or_none()
+            if existing_st:
+                existing_st.gender = "male"
+                male_staff.append(existing_st)
+                continue
+
+            u_res = await db.execute(select(User).where(User.email == prof["email"]))
+            u = u_res.scalar_one_or_none()
+            if not u:
+                u = User(
+                    name=prof["name"],
+                    email=prof["email"],
+                    password_hash=hash_password("StylistPass!23"),
+                    role="staff",
+                )
+                db.add(u)
+                await db.flush()
+
+            st = Staff(
+                user_id=u.id,
+                name=prof["name"],
+                gender="male",
+                specialty=prof["specialty"],
+                bio=prof["bio"],
+                avatar_url=prof["avatar_url"],
+                active=True,
+            )
+            db.add(st)
+            await db.flush()
+            for wd in range(0, 6):
+                db.add(StaffHour(staff_id=st.id, weekday=wd, start_time=time(10, 0), end_time=time(20, 0)))
+            male_staff.append(st)
+
+        created_mens_services: list[Service] = []
+        for item in MENS_SERVICES_CATALOG:
+            svc = Service(
+                name=item["name"],
+                category=item["category"],
+                gender="men",
+                description=item["description"],
+                price=item["price"],
+                duration_minutes=item["duration_minutes"],
+                image_url=item["image_url"],
+                active=True,
+            )
+            db.add(svc)
+            created_mens_services.append(svc)
+        await db.flush()
+
+        for st in male_staff:
+            for svc in created_mens_services:
+                existing_link = (
+                    await db.execute(
+                        select(StaffService).where(
+                            StaffService.staff_id == st.id,
+                            StaffService.service_id == svc.id,
+                        )
+                    )
+                ).scalar_one_or_none()
+                if not existing_link:
+                    db.add(StaffService(staff_id=st.id, service_id=svc.id))
+
+        try:
+            await db.commit()
+            print("Seeded LUMIÈRE Men's services and male stylists successfully.")
+        except IntegrityError:
+            await db.rollback()
+
+
 async def seed_database() -> None:
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        await conn.run_sync(_ensure_unisex_columns_sync)
 
     async with AsyncSessionLocal() as db:
         has_user = (await db.execute(select(User.id).limit(1))).first() is not None
         has_service = (await db.execute(select(Service.id).limit(1))).first() is not None
         if has_user or has_service:
-            print("Database already seeded.")
+            await ensure_unisex_catalog()
             return
 
         # 1. Salon Settings & Cancellation Policy
@@ -484,6 +773,8 @@ async def seed_database() -> None:
         except IntegrityError:
             await db.rollback()
             print("Database already seeded by concurrent worker.")
+
+    await ensure_unisex_catalog()
 
 
 if __name__ == "__main__":

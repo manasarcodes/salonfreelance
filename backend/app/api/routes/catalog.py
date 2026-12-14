@@ -40,12 +40,15 @@ def _parse_service_ids(service_ids: str) -> list[int]:
 @router.get("/services", response_model=list[ServiceOut])
 async def list_services(
     category: str | None = None,
+    gender: str | None = None,
     active_only: bool = True,
     db: AsyncSession = Depends(get_db),
 ):
     query = select(Service)
     if active_only:
         query = query.where(Service.active.is_(True))
+    if gender and gender.lower() in ("women", "men"):
+        query = query.where(Service.gender.in_([gender.lower(), "unisex"]))
     if category and category.lower() != "all":
         query = query.where(Service.category.ilike(category.strip()))
     res = await db.execute(query.order_by(Service.id))
@@ -73,10 +76,16 @@ async def get_service_detail(service_id: int, db: AsyncSession = Depends(get_db)
 
 
 @router.get("/staff", response_model=list[StaffOut])
-async def list_staff(active_only: bool = True, db: AsyncSession = Depends(get_db)):
+async def list_staff(
+    active_only: bool = True,
+    gender: str | None = None,
+    db: AsyncSession = Depends(get_db),
+):
     query = select(Staff).options(selectinload(Staff.service_links), selectinload(Staff.hours))
     if active_only:
         query = query.where(Staff.active.is_(True))
+    if gender and gender.lower() in ("female", "male"):
+        query = query.where(Staff.gender.in_([gender.lower(), "unisex"]))
     res = await db.execute(query.order_by(Staff.id))
     out: list[StaffOut] = []
     for member in res.scalars().all():
@@ -85,6 +94,7 @@ async def list_staff(active_only: bool = True, db: AsyncSession = Depends(get_db
                 id=member.id,
                 user_id=member.user_id,
                 name=member.name,
+                gender=member.gender,
                 bio=member.bio,
                 specialty=member.specialty,
                 avatar_url=member.avatar_url,

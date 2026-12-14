@@ -16,6 +16,7 @@ export interface Service {
   id: number;
   name: string;
   category: string;
+  gender?: "women" | "men" | "unisex" | string;
   description: string;
   price: string | number;
   duration_minutes: number;
@@ -26,6 +27,7 @@ export interface Service {
 export interface StaffBrief {
   id: number;
   name: string;
+  gender?: "female" | "male" | "unisex" | string;
   specialty: string;
   avatar_url: string;
   active: boolean;
@@ -46,6 +48,7 @@ export interface StaffMember {
   id: number;
   user_id: number | null;
   name: string;
+  gender?: "female" | "male" | "unisex" | string;
   bio: string;
   specialty: string;
   avatar_url: string;

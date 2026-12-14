@@ -1,15 +1,20 @@
 @import "tailwindcss";
 
 :root {
-  /* White-Label Luxury Editorial Design Tokens */
-  --salon-bg: #FAF8F5;
-  --salon-surface: #F3EFE8;
+  /* LUMIÈRE Luxury Unisex Salon Design System */
+  --salon-bg: #F3EDE4;
+  --salon-ivory: #F3EDE4;
+  --salon-espresso: #3D302C;
+  --salon-gold: #C6A77B;
+  --salon-rose: #E6D6D0;
+  --salon-charcoal: #252321;
+  --salon-surface: #FAF7F2;
   --salon-surface-elevated: #FFFFFF;
-  --salon-ink: #1C1917;
-  --salon-ink-muted: #57534E;
-  --salon-taupe: #E6DFD5;
-  --salon-bronze: #9A7B56;
-  --salon-bronze-dark: #7E6242;
+  --salon-ink: #252321;
+  --salon-ink-muted: #5E554F;
+  --salon-taupe: #DDD2C6;
+  --salon-bronze: #C6A77B;
+  --salon-bronze-dark: #3D302C;
 
   --font-serif: "Playfair Display", Georgia, serif;
   --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;

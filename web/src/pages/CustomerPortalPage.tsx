@@ -226,16 +226,16 @@ export function CustomerPortalPage() {
   if (!user) {
     return (
       <div className="max-w-lg mx-auto px-6 py-16 animate-editorial-enter">
-        <div className="bg-white border border-[#E6DFD5] rounded-3xl p-8 sm:p-10 shadow-sm space-y-6">
+        <div className="bg-[#FAF7F2] border border-[#3D302C]/15 rounded-3xl p-8 sm:p-10 shadow-sm space-y-6">
           <div className="text-center space-y-2">
-            <p className="text-xs uppercase tracking-[0.2em] text-[#9A7B56] font-medium">
-              Private Access
+            <p className="text-xs uppercase tracking-[0.22em] text-[#C6A77B] font-semibold">
+              LUMIÈRE Private Access
             </p>
-            <h1 className="font-editorial text-3xl text-[#1C1917]">
-              {authMode === "login" ? "Client Portal Sign In" : "Create Client Profile"}
+            <h1 className="font-editorial text-3xl text-[#252321]">
+              {authMode === "login" ? "LUMIÈRE Client Portal" : "Create LUMIÈRE Profile"}
             </h1>
-            <p className="text-sm text-[#57534E]">
-              Manage appointments, loyalty rewards, consultation notes, and gift vouchers.
+            <p className="text-sm text-[#3D302C]/75">
+              Manage Women&apos;s &amp; Men&apos;s appointments, LUMIÈRE Privé rewards, consultation notes, and gift vouchers.
             </p>
           </div>
 
@@ -298,7 +298,7 @@ export function CustomerPortalPage() {
 
             <button
               type="submit"
-              className="w-full bg-[#1C1917] hover:bg-[#9A7B56] text-[#FAF8F5] text-xs font-medium uppercase tracking-[0.14em] py-4 rounded-full transition-colors cursor-pointer"
+              className="w-full bg-[#252321] hover:bg-[#C6A77B] text-[#F3EDE4] hover:text-[#252321] text-xs font-semibold uppercase tracking-[0.14em] py-4 rounded-full transition-colors cursor-pointer"
             >
               {authMode === "login" ? "Sign In" : "Create Account"}
             </button>
@@ -350,12 +350,12 @@ export function CustomerPortalPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-6 lg:px-10 py-12 lg:py-16 animate-editorial-enter space-y-8">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#E6DFD5] pb-6">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#3D302C]/15 pb-6">
         <div>
-          <p className="text-xs uppercase tracking-[0.2em] text-[#9A7B56] font-medium">
-            Welcome Back, {user.name}
+          <p className="text-xs uppercase tracking-[0.22em] text-[#C6A77B] font-semibold">
+            LUMIÈRE Privé · Welcome Back, {user.name}
           </p>
-          <h1 className="font-editorial text-4xl font-medium text-[#1C1917] mt-1">
+          <h1 className="font-editorial text-4xl font-medium text-[#252321] mt-1">
             Client Sanctuary
           </h1>
         </div>
@@ -363,8 +363,8 @@ export function CustomerPortalPage() {
         <div className="flex flex-wrap gap-2">
           {[
             { id: "appointments", label: "Appointments", icon: Calendar },
-            { id: "quiz", label: "Beauty Profile", icon: UserCheck },
-            { id: "loyalty", label: "Loyalty & Rewards", icon: Award },
+            { id: "quiz", label: "Style & Skin Profile", icon: UserCheck },
+            { id: "loyalty", label: "LUMIÈRE Privé", icon: Award },
             { id: "gifts", label: "Gift Cards", icon: Gift },
           ].map((item) => {
             const Icon = item.icon;
@@ -375,11 +375,11 @@ export function CustomerPortalPage() {
                 onClick={() => setTab(item.id)}
                 className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-medium uppercase tracking-[0.12em] transition-colors cursor-pointer ${
                   tab === item.id
-                    ? "bg-[#1C1917] text-[#FAF8F5]"
-                    : "bg-[#F3EFE8] text-[#57534E] hover:bg-[#E6DFD5]"
+                    ? "bg-[#252321] text-[#F3EDE4]"
+                    : "bg-[#FAF7F2] border border-[#3D302C]/12 text-[#3D302C] hover:border-[#C6A77B]"
                 }`}
               >
-                <Icon className="w-3.5 h-3.5" />
+                <Icon className="w-3.5 h-3.5 text-[#C6A77B]" />
                 {item.label}
               </button>
             );
@@ -387,12 +387,63 @@ export function CustomerPortalPage() {
           {(user.role === "admin" || user.role === "staff") && (
             <Link
               to="/admin"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-medium uppercase tracking-[0.12em] bg-[#9A7B56] text-[#FAF8F5]"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold uppercase tracking-[0.12em] bg-[#C6A77B] text-[#252321]"
             >
               Open Admin Studio
             </Link>
           )}
         </div>
+      </div>
+
+      {/* Quick Experience Launcher (Women's & Men's Services directly from Client Portal) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Link
+          to="/book?experience=women"
+          className="group rounded-2xl border border-[#3D302C]/15 bg-[#FAF7F2] hover:border-[#C6A77B] p-5 flex items-center justify-between gap-4 transition-all"
+        >
+          <div className="flex items-center gap-4">
+            <img
+              src="/images/hero-women.jpg"
+              alt="Women's Experience"
+              className="w-14 h-14 rounded-xl object-cover object-top shrink-0"
+            />
+            <div>
+              <p className="text-[10px] uppercase tracking-[0.2em] text-[#C6A77B] font-semibold">
+                For Her · Ivory Suite
+              </p>
+              <p className="font-editorial text-xl text-[#252321] group-hover:text-[#3D302C]">
+                Explore &amp; Book Women&apos;s Services
+              </p>
+            </div>
+          </div>
+          <span className="text-xs font-semibold uppercase tracking-[0.14em] px-4 py-2 rounded-full bg-[#252321] text-[#F3EDE4] group-hover:bg-[#C6A77B] group-hover:text-[#252321] transition-colors shrink-0">
+            Book →
+          </span>
+        </Link>
+
+        <Link
+          to="/men-services"
+          className="group rounded-2xl border border-[#C6A77B]/35 bg-[#252321] text-[#F3EDE4] hover:border-[#C6A77B] p-5 flex items-center justify-between gap-4 transition-all"
+        >
+          <div className="flex items-center gap-4">
+            <img
+              src="/images/hero-men.jpg"
+              alt="Men's Services"
+              className="w-14 h-14 rounded-xl object-cover object-top shrink-0"
+            />
+            <div>
+              <p className="text-[10px] uppercase tracking-[0.2em] text-[#C6A77B] font-semibold">
+                For Him · Espresso Atelier
+              </p>
+              <p className="font-editorial text-xl text-[#F3EDE4]">
+                Explore &amp; Book Men&apos;s Services
+              </p>
+            </div>
+          </div>
+          <span className="text-xs font-semibold uppercase tracking-[0.14em] px-4 py-2 rounded-full bg-[#C6A77B] text-[#252321] group-hover:bg-[#F3EDE4] transition-colors shrink-0">
+            Explore →
+          </span>
+        </Link>
       </div>
 
       {statusMsg && (

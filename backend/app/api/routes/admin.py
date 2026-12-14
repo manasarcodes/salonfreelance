@@ -253,6 +253,7 @@ async def update_service(
 @router.delete("/services/{service_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_service(
     service_id: int,
+    hard: bool = False,
     db: AsyncSession = Depends(get_db),
     _: User = Depends(require_roles("admin")),
 ):
@@ -260,7 +261,23 @@ async def delete_service(
     svc = res.scalar_one_or_none()
     if not svc:
         raise HTTPException(status_code=404, detail="Service not found")
-    svc.active = False
+    if hard:
+        has_appts = (
+            await db.execute(select(Appointment.id).where(Appointment.service_id == service_id).limit(1))
+        ).first() is not None
+        has_extra = (
+            await db.execute(
+                select(AppointmentService.appointment_id)
+                .where(AppointmentService.service_id == service_id)
+                .limit(1)
+            )
+        ).first() is not None
+        if has_appts or has_extra:
+            svc.active = False
+        else:
+            await db.delete(svc)
+    else:
+        svc.active = False
     await db.commit()
 
 
@@ -289,6 +306,7 @@ async def create_staff_member(
     staff = Staff(
         user_id=user_id,
         name=payload.name.strip(),
+        gender=payload.gender,
         bio=payload.bio,
         specialty=payload.specialty,
         avatar_url=payload.avatar_url,
@@ -313,6 +331,7 @@ async def create_staff_member(
         id=m.id,
         user_id=m.user_id,
         name=m.name,
+        gender=m.gender,
         bio=m.bio,
         specialty=m.specialty,
         avatar_url=m.avatar_url,
@@ -357,6 +376,7 @@ async def update_staff_member(
         id=m.id,
         user_id=m.user_id,
         name=m.name,
+        gender=m.gender,
         bio=m.bio,
         specialty=m.specialty,
         avatar_url=m.avatar_url,

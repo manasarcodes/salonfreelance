@@ -74,14 +74,19 @@ export function createSalonApiClient(config: ApiClientConfig) {
     me: () => request<User>("/api/auth/me"),
 
     // Public Catalog & Availability
-    getServices: (category?: string, activeOnly = true) => {
+    getServices: (category?: string, activeOnly = true, gender?: string) => {
       const params = new URLSearchParams();
       if (category && category !== "All") params.set("category", category);
+      if (gender && gender !== "all") params.set("gender", gender);
       params.set("active_only", String(activeOnly));
       return request<Service[]>(`/api/services?${params.toString()}`);
     },
     getServiceDetail: (id: number) => request<ServiceDetail>(`/api/services/${id}`),
-    getStaff: (activeOnly = true) => request<StaffMember[]>(`/api/staff?active_only=${activeOnly}`),
+    getStaff: (activeOnly = true, gender?: string) => {
+      const params = new URLSearchParams({ active_only: String(activeOnly) });
+      if (gender && gender !== "all") params.set("gender", gender);
+      return request<StaffMember[]>(`/api/staff?${params.toString()}`);
+    },
     getAvailableSlots: (date: string, serviceIds: number[], staffId: number | null) => {
       const params = new URLSearchParams({
         date,
@@ -192,10 +197,13 @@ export function createSalonApiClient(config: ApiClientConfig) {
       request<Service>("/api/admin/services", { method: "POST", body: JSON.stringify(payload) }),
     updateService: (id: number, payload: Partial<Omit<Service, "id">>) =>
       request<Service>(`/api/admin/services/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
+    deleteService: (id: number, hard = false) =>
+      request<void>(`/api/admin/services/${id}?hard=${hard}`, { method: "DELETE" }),
     createStaff: (payload: {
       name: string;
       email?: string;
       password?: string;
+      gender?: "female" | "male" | "unisex";
       bio: string;
       specialty: string;
       avatar_url: string;
@@ -204,7 +212,14 @@ export function createSalonApiClient(config: ApiClientConfig) {
     }) => request<StaffMember>("/api/admin/staff", { method: "POST", body: JSON.stringify(payload) }),
     updateStaff: (
       id: number,
-      payload: { name?: string; bio?: string; specialty?: string; active?: boolean; service_ids?: number[] }
+      payload: {
+        name?: string;
+        gender?: "female" | "male" | "unisex";
+        bio?: string;
+        specialty?: string;
+        active?: boolean;
+        service_ids?: number[];
+      }
     ) => request<StaffMember>(`/api/admin/staff/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
     setStaffHours: (id: number, hours: { weekday: number; start_time: string; end_time: string }[]) =>
       request(`/api/admin/staff/${id}/hours`, { method: "PUT", body: JSON.stringify(hours) }),

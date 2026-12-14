@@ -53,6 +53,7 @@ class TokenResponse(BaseModel):
 class ServiceBase(BaseModel):
     name: str = Field(min_length=2, max_length=140)
     category: str = Field(min_length=2, max_length=60)
+    gender: Literal["women", "men", "unisex"] = "women"
     description: str = ""
     price: Decimal = Field(gt=0)
     duration_minutes: int = Field(ge=15, le=480)
@@ -67,6 +68,7 @@ class ServiceCreate(ServiceBase):
 class ServiceUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=140)
     category: str | None = Field(default=None, min_length=2, max_length=60)
+    gender: Literal["women", "men", "unisex"] | None = None
     description: str | None = None
     price: Decimal | None = Field(default=None, gt=0)
     duration_minutes: int | None = Field(default=None, ge=15, le=480)
@@ -83,6 +85,7 @@ class StaffBriefOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
     name: str
+    gender: str = "female"
     specialty: str
     avatar_url: str
     active: bool
@@ -132,6 +135,7 @@ class StaffCreate(BaseModel):
     name: str = Field(min_length=2, max_length=120)
     email: EmailStr | None = None
     password: str | None = Field(default=None, min_length=6)
+    gender: Literal["female", "male", "unisex"] = "female"
     bio: str = ""
     specialty: str = ""
     avatar_url: str = ""
@@ -142,6 +146,7 @@ class StaffCreate(BaseModel):
 
 class StaffUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=120)
+    gender: Literal["female", "male", "unisex"] | None = None
     bio: str | None = None
     specialty: str | None = None
     avatar_url: str | None = None
@@ -154,6 +159,7 @@ class StaffOut(BaseModel):
     id: int
     user_id: int | None
     name: str
+    gender: str = "female"
     bio: str
     specialty: str
     avatar_url: str

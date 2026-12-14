@@ -11,6 +11,7 @@ import {
   Clock,
   Download,
   Gift,
+  Scissors,
   ShieldCheck,
   Sparkles,
   UserCheck,
@@ -40,10 +41,19 @@ const STEPS = [
 ];
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const WOMEN_CATS = ["All", "Hair", "Skin", "Nails", "Makeup"];
+const MEN_CATS = ["All", "Hair Services", "Beard & Grooming", "Skin & Facial", "Premium Packages"];
 
 export function BookingPage() {
   const { user } = useAuth();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const [experience, setExperience] = useState<"women" | "men" | null>(() => {
+    const exp = searchParams.get("experience");
+    if (exp === "women" || exp === "men") return exp;
+    return null;
+  });
+  const [serviceCategoryFilter, setServiceCategoryFilter] = useState("All");
 
   const [step, setStep] = useState(1);
   const [services, setServices] = useState<Service[]>([]);
@@ -92,13 +102,33 @@ export function BookingPage() {
         setStaff(stf);
         setPolicy(pol);
 
+        const expParam = searchParams.get("experience");
         const qService = Number(searchParams.get("service"));
-        if (qService && svcs.some((s) => s.id === qService)) {
-          setSelectedServiceIds([qService]);
-        }
         const qStylist = Number(searchParams.get("stylist"));
-        if (qStylist && stf.some((s) => s.id === qStylist)) {
-          setSelectedStaffId(qStylist);
+
+        if (qService) {
+          const matchedSvc = svcs.find((s) => s.id === qService);
+          if (matchedSvc) {
+            setSelectedServiceIds([qService]);
+            if (expParam === "men" || expParam === "women") {
+              setExperience(expParam);
+            } else {
+              setExperience(matchedSvc.gender === "men" ? "men" : "women");
+            }
+            setStep(2);
+          }
+        } else if (expParam === "men" || expParam === "women") {
+          setExperience(expParam);
+        }
+
+        if (qStylist) {
+          const matchedStf = stf.find((s) => s.id === qStylist);
+          if (matchedStf) {
+            setSelectedStaffId(qStylist);
+            if (!expParam && !qService) {
+              setExperience(matchedStf.gender === "male" ? "men" : "women");
+            }
+          }
         }
       }
     );
@@ -135,6 +165,21 @@ export function BookingPage() {
     }
   }, [user]);
 
+  const experienceServices = useMemo(() => {
+    if (!experience) return services;
+    return services.filter((s) => {
+      const g = (s.gender || "women").toLowerCase();
+      return g === experience || g === "unisex";
+    });
+  }, [services, experience]);
+
+  const visibleServices = useMemo(() => {
+    if (serviceCategoryFilter === "All") return experienceServices;
+    return experienceServices.filter(
+      (s) => s.category.toLowerCase() === serviceCategoryFilter.toLowerCase()
+    );
+  }, [experienceServices, serviceCategoryFilter]);
+
   const selectedServices = useMemo(
     () => services.filter((s) => selectedServiceIds.includes(s.id)),
     [services, selectedServiceIds]
@@ -151,11 +196,25 @@ export function BookingPage() {
   );
 
   const eligibleStaff = useMemo(() => {
-    if (selectedServiceIds.length === 0) return staff;
-    return staff.filter((member) =>
-      selectedServiceIds.every((sid) => member.service_ids.includes(sid))
-    );
-  }, [staff, selectedServiceIds]);
+    const certified =
+      selectedServiceIds.length === 0
+        ? staff
+        : staff.filter((member) =>
+            selectedServiceIds.every((sid) => member.service_ids.includes(sid))
+          );
+
+    if (experience === "men") {
+      const maleCertified = certified.filter(
+        (m) => m.gender === "male" || m.gender === "unisex"
+      );
+      return maleCertified.length ? maleCertified : certified;
+    }
+    if (experience === "women") {
+      // Preserve Women's booking compatibility while preferring female/unisex specialists for women's services
+      return certified;
+    }
+    return certified;
+  }, [staff, selectedServiceIds, experience]);
 
   // Fetch month calendar availability whenever entering Step 3 or month changes
   useEffect(() => {
@@ -184,6 +243,28 @@ export function BookingPage() {
       .then(setSlots)
       .finally(() => setSlotsLoading(false));
   }, [selectedDate, selectedServiceIds, selectedStaffId]);
+
+  const selectExperience = (exp: "women" | "men") => {
+    setExperience(exp);
+    setServiceCategoryFilter("All");
+    setSelectedServiceIds([]);
+    setSelectedStaffId(null);
+    setSelectedDate("");
+    setSelectedSlot(null);
+    setStep(1);
+    setSearchParams({ experience: exp });
+  };
+
+  const resetExperience = () => {
+    setExperience(null);
+    setServiceCategoryFilter("All");
+    setSelectedServiceIds([]);
+    setSelectedStaffId(null);
+    setSelectedDate("");
+    setSelectedSlot(null);
+    setStep(1);
+    setSearchParams({});
+  };
 
   const toggleService = (id: number) => {
     setSelectedServiceIds((prev) =>
@@ -270,726 +351,1091 @@ export function BookingPage() {
     totalPrice - (giftCardInfo?.valid ? giftCardInfo.balance : 0)
   );
 
-  return (
-    <div className="max-w-5xl mx-auto px-6 py-12 lg:py-16 animate-editorial-enter">
-      {/* Header */}
-      <div className="text-center space-y-2 mb-10">
-        <p className="text-xs uppercase tracking-[0.2em] text-[#9A7B56] font-medium">
-          Atelier Reservation Engine
-        </p>
-        <h1 className="font-editorial text-4xl sm:text-5xl font-medium text-[#1C1917]">
-          Reserve Your Experience
-        </h1>
-      </div>
+  const isMenMode = experience === "men";
 
-      {/* 7-Step Stepper */}
-      <div className="mb-10 overflow-x-auto pb-2">
-        <div className="flex items-center justify-between min-w-[640px] gap-2">
-          {STEPS.map((label, idx) => {
-            const num = idx + 1;
-            const active = step === num;
-            const done = step > num;
-            return (
-              <div key={label} className="flex items-center flex-1 last:flex-none">
-                <div className="flex items-center gap-2">
-                  <div
-                    className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-medium transition-colors ${
-                      done
-                        ? "bg-[#9A7B56] text-white"
-                        : active
-                          ? "bg-[#1C1917] text-[#FAF8F5]"
-                          : "bg-[#E6DFD5] text-[#57534E]"
-                    }`}
-                  >
-                    {done ? <Check className="w-4 h-4" /> : num}
-                  </div>
-                  <span
-                    className={`text-xs uppercase tracking-[0.1em] whitespace-nowrap ${
-                      active ? "font-semibold text-[#1C1917]" : "text-[#57534E]"
-                    }`}
-                  >
-                    {label}
-                  </span>
-                </div>
-                {idx < STEPS.length - 1 && (
-                  <div className={`h-px flex-1 mx-3 ${done ? "bg-[#9A7B56]" : "bg-[#E6DFD5]"}`} />
-                )}
-              </div>
-            );
-          })}
+  // 1. CHOOSE YOUR EXPERIENCE SCREEN (shown before entering booking steps)
+  if (!experience) {
+    return (
+      <div className="max-w-[1280px] mx-auto px-6 py-12 lg:py-20 animate-editorial-enter">
+        <div className="text-center max-w-2xl mx-auto space-y-3 mb-12">
+          <p className="text-xs uppercase tracking-[0.26em] text-[#C6A77B] font-semibold">
+            LUMIÈRE Reservation Concierge
+          </p>
+          <h1 className="font-editorial text-4xl sm:text-5xl font-medium text-[#252321]">
+            Choose Your Experience
+          </h1>
+          <p className="text-sm sm:text-base text-[#3D302C]/80">
+            Select your sanctuary to explore tailored services, dedicated specialists, and real-time suite availability.
+          </p>
         </div>
-      </div>
 
-      {error && (
-        <div className="mb-6 p-4 rounded-2xl bg-red-50 border border-red-200 text-sm text-red-700">
-          {error}
-        </div>
-      )}
-
-      <div className="bg-white border border-[#E6DFD5] rounded-3xl p-6 sm:p-10 shadow-sm">
-        {/* STEP 1: Select Service(s) */}
-        {step === 1 && (
-          <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h2 className="font-editorial text-2xl text-[#1C1917]">1. Select Treatment(s)</h2>
-                <p className="text-sm text-[#57534E]">Choose one or combine multiple rituals in a single visit.</p>
-              </div>
-              {selectedServices.length > 0 && (
-                <div className="text-sm font-medium bg-[#F3EFE8] px-4 py-2 rounded-full border border-[#E6DFD5]">
-                  {selectedServices.length} selected · {totalDuration} min · {formatCurrency(totalPrice)}
-                </div>
-              )}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          {/* CARD 1 — WOMEN */}
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => selectExperience("women")}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                selectExperience("women");
+              }
+            }}
+            className="group relative rounded-[32px] overflow-hidden border border-[#C6A77B]/40 bg-[#FAF7F2] shadow-lg editorial-card-hover cursor-pointer flex flex-col min-h-[540px]"
+          >
+            <div className="relative h-72 sm:h-80 overflow-hidden bg-[#E6D6D0]">
+              <img
+                src="/images/hero-women.jpg"
+                alt="Women's Salon Experience"
+                className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#FAF7F2] via-transparent to-[#252321]/15" />
+              <span className="absolute top-5 left-5 bg-[#F3EDE4]/95 backdrop-blur-md text-[#3D302C] text-[10px] uppercase tracking-[0.2em] font-semibold px-4 py-1.5 rounded-full border border-[#C6A77B]/45">
+                For Her · Ivory Suite
+              </span>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {services.map((svc) => {
-                const isSelected = selectedServiceIds.includes(svc.id);
-                return (
-                  <button
-                    key={svc.id}
-                    type="button"
-                    onClick={() => toggleService(svc.id)}
-                    className={`text-left p-5 rounded-2xl border transition-all flex items-start gap-4 cursor-pointer ${
-                      isSelected
-                        ? "border-[#9A7B56] bg-[#F3EFE8] ring-1 ring-[#9A7B56]"
-                        : "border-[#E6DFD5] hover:border-[#9A7B56]/60"
-                    }`}
-                  >
-                    <img
-                      src={svc.image_url || "/images/service-hair.jpg"}
-                      alt={svc.name}
-                      className="w-16 h-16 rounded-xl object-cover shrink-0"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[10px] uppercase tracking-[0.18em] text-[#9A7B56] font-medium">
-                          {svc.category}
-                        </span>
-                        <span className="text-sm font-medium text-[#1C1917]">
-                          {formatCurrency(svc.price)}
-                        </span>
-                      </div>
-                      <p className="font-editorial text-lg text-[#1C1917] mt-0.5">{svc.name}</p>
-                      <p className="text-xs text-[#57534E] flex items-center gap-1 mt-1">
-                        <Clock className="w-3 h-3 text-[#9A7B56]" />
-                        {svc.duration_minutes} min
-                      </p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex justify-end pt-4 border-t border-[#E6DFD5]">
-              <button
-                type="button"
-                disabled={selectedServiceIds.length === 0}
-                onClick={() => setStep(2)}
-                className="inline-flex items-center gap-2 bg-[#1C1917] hover:bg-[#9A7B56] text-[#FAF8F5] text-xs font-medium uppercase tracking-[0.14em] px-8 py-3.5 rounded-full transition-colors disabled:opacity-40 cursor-pointer"
-              >
-                Choose Stylist <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* STEP 2: Choose Stylist */}
-        {step === 2 && (
-          <div className="space-y-6">
-            <div>
-              <h2 className="font-editorial text-2xl text-[#1C1917]">2. Choose Your Specialist</h2>
-              <p className="text-sm text-[#57534E]">
-                Showing artists certified for all selected services ({eligibleStaff.length} available).
-              </p>
-            </div>
-
-            {eligibleStaff.length === 0 ? (
-              <div className="p-6 rounded-2xl bg-[#F3EFE8] border border-[#E6DFD5] text-sm text-[#57534E]">
-                No single specialist performs that exact combination together. Please go back and book them as separate sessions.
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedStaffId(null);
-                    setSelectedDate("");
-                    setSelectedSlot(null);
-                  }}
-                  className={`text-left p-5 rounded-2xl border transition-all flex items-center gap-4 cursor-pointer ${
-                    selectedStaffId === null
-                      ? "border-[#9A7B56] bg-[#F3EFE8] ring-1 ring-[#9A7B56]"
-                      : "border-[#E6DFD5] hover:border-[#9A7B56]/60"
-                  }`}
-                >
-                  <div className="w-14 h-14 rounded-full bg-[#1C1917] text-[#FAF8F5] flex items-center justify-center shrink-0">
-                    <Sparkles className="w-6 h-6 text-[#9A7B56]" />
-                  </div>
-                  <div>
-                    <p className="font-editorial text-lg text-[#1C1917]">Any Available Expert</p>
-                    <p className="text-xs text-[#57534E] mt-0.5">
-                      Maximum slot flexibility · Paired automatically with an open specialist
-                    </p>
-                  </div>
-                </button>
-
-                {eligibleStaff.map((member) => (
-                  <button
-                    key={member.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedStaffId(member.id);
-                      setSelectedDate("");
-                      setSelectedSlot(null);
-                    }}
-                    className={`text-left p-5 rounded-2xl border transition-all flex items-center gap-4 cursor-pointer ${
-                      selectedStaffId === member.id
-                        ? "border-[#9A7B56] bg-[#F3EFE8] ring-1 ring-[#9A7B56]"
-                        : "border-[#E6DFD5] hover:border-[#9A7B56]/60"
-                    }`}
-                  >
-                    <img
-                      src={member.avatar_url || "/images/stylist-1.jpg"}
-                      alt={member.name}
-                      className="w-14 h-14 rounded-full object-cover object-top border border-[#E6DFD5] shrink-0"
-                    />
-                    <div className="min-w-0">
-                      <p className="font-editorial text-lg text-[#1C1917]">{member.name}</p>
-                      <p className="text-xs text-[#9A7B56] truncate">{member.specialty}</p>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <div className="flex justify-between pt-4 border-t border-[#E6DFD5]">
-              <button
-                type="button"
-                onClick={() => setStep(1)}
-                className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-[#57534E] hover:text-[#1C1917] cursor-pointer"
-              >
-                <ArrowLeft className="w-4 h-4" /> Back
-              </button>
-              <button
-                type="button"
-                disabled={eligibleStaff.length === 0}
-                onClick={() => setStep(3)}
-                className="inline-flex items-center gap-2 bg-[#1C1917] hover:bg-[#9A7B56] text-[#FAF8F5] text-xs font-medium uppercase tracking-[0.14em] px-8 py-3.5 rounded-full transition-colors disabled:opacity-40 cursor-pointer"
-              >
-                Choose Date <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* STEP 3: Choose Date (grey out closed salon days / zero-slot dates) */}
-        {step === 3 && (
-          <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <h2 className="font-editorial text-2xl text-[#1C1917]">3. Choose Date</h2>
-                <p className="text-sm text-[#57534E]">
-                  Closed days (Sundays) and fully booked dates are shaded out automatically.
+            <div className="p-8 sm:p-10 flex-1 flex flex-col justify-between space-y-6">
+              <div className="space-y-3">
+                <h2 className="font-editorial text-3xl sm:text-4xl font-medium text-[#252321]">
+                  Women&apos;s Experience
+                </h2>
+                <p className="text-sm sm:text-base text-[#3D302C]/80 leading-relaxed">
+                  Discover your beauty with our signature hair, skin and styling services.
                 </p>
               </div>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => shiftMonth(-1)}
-                  className="p-2 rounded-full border border-[#E6DFD5] hover:border-[#9A7B56] cursor-pointer"
-                  aria-label="Previous month"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <span className="font-editorial text-lg min-w-[150px] text-center">{monthTitle}</span>
-                <button
-                  type="button"
-                  onClick={() => shiftMonth(1)}
-                  className="p-2 rounded-full border border-[#E6DFD5] hover:border-[#9A7B56] cursor-pointer"
-                  aria-label="Next month"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
 
-            {calendarLoading ? (
-              <div className="h-64 rounded-2xl bg-[#F3EFE8] animate-pulse" />
-            ) : (
               <div>
-                <div className="grid grid-cols-7 gap-2 text-center text-[11px] uppercase tracking-[0.14em] text-[#57534E] mb-2">
-                  {WEEKDAYS.map((wd) => (
-                    <div key={wd} className="py-2">{wd}</div>
-                  ))}
-                </div>
-                <div className="grid grid-cols-7 gap-2">
-                  {Array.from({ length: firstDayOffset }).map((_, idx) => (
-                    <div key={`empty-${idx}`} />
-                  ))}
-                  {calendarDays.map((day) => {
-                    const dayNum = Number(day.date.split("-")[2]);
-                    const isSelected = selectedDate === day.date;
-                    return (
-                      <button
-                        key={day.date}
-                        type="button"
-                        disabled={!day.has_slots}
-                        onClick={() => setSelectedDate(day.date)}
-                        className={`p-3 rounded-2xl border text-center transition-all ${
-                          !day.has_slots
-                            ? "bg-[#F3EFE8]/60 border-transparent text-[#57534E]/35 cursor-not-allowed line-through"
-                            : isSelected
-                              ? "bg-[#1C1917] text-[#FAF8F5] border-[#1C1917] cursor-pointer"
-                              : "bg-white border-[#E6DFD5] hover:border-[#9A7B56] text-[#1C1917] cursor-pointer"
-                        }`}
-                      >
-                        <div className="text-sm font-medium">{dayNum}</div>
-                        <div className={`text-[10px] mt-0.5 ${isSelected ? "text-[#E6DFD5]" : "text-[#9A7B56]"}`}>
-                          {day.has_slots ? `${day.slot_count} slots` : "Closed"}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+                <span className="inline-flex items-center justify-center gap-3 w-full sm:w-auto bg-[#252321] group-hover:bg-[#C6A77B] text-[#F3EDE4] group-hover:text-[#252321] text-xs font-semibold uppercase tracking-[0.16em] px-8 py-4 rounded-full transition-colors duration-300">
+                  Explore Women&apos;s Services
+                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                </span>
               </div>
-            )}
-
-            <div className="flex justify-between pt-4 border-t border-[#E6DFD5]">
-              <button
-                type="button"
-                onClick={() => setStep(2)}
-                className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-[#57534E] hover:text-[#1C1917] cursor-pointer"
-              >
-                <ArrowLeft className="w-4 h-4" /> Back
-              </button>
-              <button
-                type="button"
-                disabled={!selectedDate}
-                onClick={() => setStep(4)}
-                className="inline-flex items-center gap-2 bg-[#1C1917] hover:bg-[#9A7B56] text-[#FAF8F5] text-xs font-medium uppercase tracking-[0.14em] px-8 py-3.5 rounded-full transition-colors disabled:opacity-40 cursor-pointer"
-              >
-                Select Time <ArrowRight className="w-4 h-4" />
-              </button>
             </div>
+          </div>
+
+          {/* CARD 2 — MEN */}
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => selectExperience("men")}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                selectExperience("men");
+              }
+            }}
+            className="group relative rounded-[32px] overflow-hidden border border-[#C6A77B]/45 bg-[#252321] text-[#F3EDE4] shadow-xl editorial-card-hover cursor-pointer flex flex-col min-h-[540px]"
+          >
+            <div className="relative h-72 sm:h-80 overflow-hidden bg-[#1D1B19]">
+              <img
+                src="/images/hero-men.jpg"
+                alt="Men's Grooming Experience"
+                className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#252321] via-transparent to-[#252321]/20" />
+              <span className="absolute top-5 left-5 bg-[#252321]/90 backdrop-blur-md text-[#C6A77B] text-[10px] uppercase tracking-[0.2em] font-semibold px-4 py-1.5 rounded-full border border-[#C6A77B]/45">
+                For Him · Espresso Atelier
+              </span>
+            </div>
+
+            <div className="p-8 sm:p-10 flex-1 flex flex-col justify-between space-y-6">
+              <div className="space-y-3">
+                <h2 className="font-editorial text-3xl sm:text-4xl font-medium text-[#F3EDE4]">
+                  Men&apos;s Experience
+                </h2>
+                <p className="text-sm sm:text-base text-[#F3EDE4]/75 leading-relaxed">
+                  Precision haircuts, expert grooming and personalised care.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="inline-flex items-center justify-center gap-3 w-full sm:w-auto bg-[#C6A77B] group-hover:bg-[#F3EDE4] text-[#252321] text-xs font-semibold uppercase tracking-[0.16em] px-8 py-4 rounded-full transition-colors duration-300">
+                  Explore Men&apos;s Services
+                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`min-h-screen transition-colors duration-500 ${
+        isMenMode ? "bg-[#252321] text-[#F3EDE4]" : "bg-[#F3EDE4] text-[#252321]"
+      }`}
+    >
+      <div className="max-w-5xl mx-auto px-6 py-12 lg:py-16 animate-editorial-enter">
+        {/* Header */}
+        <div className="text-center space-y-3 mb-10">
+          <div className="flex items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={resetExperience}
+              className={`inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.16em] px-4 py-1.5 rounded-full border transition-colors cursor-pointer ${
+                isMenMode
+                  ? "border-[#C6A77B]/40 text-[#C6A77B] hover:bg-[#3D302C]"
+                  : "border-[#3D302C]/20 text-[#3D302C] hover:border-[#C6A77B]"
+              }`}
+            >
+              <ArrowLeft className="w-3 h-3" /> Change Experience
+            </button>
+            <span className="text-xs uppercase tracking-[0.22em] text-[#C6A77B] font-semibold">
+              {isMenMode ? "Men's Grooming Atelier" : "Women's Sanctuary"}
+            </span>
+          </div>
+          <h1
+            className={`font-editorial text-4xl sm:text-5xl font-medium ${
+              isMenMode ? "text-[#F3EDE4]" : "text-[#252321]"
+            }`}
+          >
+            {isMenMode ? "Book Men's Experience" : "Reserve Your Experience"}
+          </h1>
+        </div>
+
+        {/* 7-Step Stepper */}
+        <div className="mb-10 overflow-x-auto pb-2">
+          <div className="flex items-center justify-between min-w-[640px] gap-2">
+            {STEPS.map((label, idx) => {
+              const num = idx + 1;
+              const active = step === num;
+              const done = step > num;
+              return (
+                <div key={label} className="flex items-center flex-1 last:flex-none">
+                  <div className="flex items-center gap-2">
+                    <div
+                      className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold transition-colors ${
+                        done
+                          ? "bg-[#C6A77B] text-[#252321]"
+                          : active
+                          ? isMenMode
+                            ? "bg-[#F3EDE4] text-[#252321]"
+                            : "bg-[#252321] text-[#F3EDE4]"
+                          : isMenMode
+                          ? "bg-[#3D302C] text-[#F3EDE4]/60"
+                          : "bg-[#E6D6D0]/70 text-[#3D302C]/70"
+                      }`}
+                    >
+                      {done ? <Check className="w-4 h-4" /> : num}
+                    </div>
+                    <span
+                      className={`text-xs uppercase tracking-[0.1em] whitespace-nowrap ${
+                        active
+                          ? isMenMode
+                            ? "font-semibold text-[#F3EDE4]"
+                            : "font-semibold text-[#252321]"
+                          : isMenMode
+                          ? "text-[#F3EDE4]/55"
+                          : "text-[#3D302C]/65"
+                      }`}
+                    >
+                      {label}
+                    </span>
+                  </div>
+                  {idx < STEPS.length - 1 && (
+                    <div
+                      className={`h-px flex-1 mx-3 ${
+                        done
+                          ? "bg-[#C6A77B]"
+                          : isMenMode
+                          ? "bg-[#3D302C]"
+                          : "bg-[#3D302C]/15"
+                      }`}
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {error && (
+          <div className="mb-6 p-4 rounded-2xl bg-red-50 border border-red-200 text-sm text-red-700">
+            {error}
           </div>
         )}
 
-        {/* STEP 4: Choose Time Slot */}
-        {step === 4 && (
-          <div className="space-y-6">
-            <div>
-              <h2 className="font-editorial text-2xl text-[#1C1917]">4. Select Time Slot</h2>
-              <p className="text-sm text-[#57534E]">
-                Real-time availability for {selectedDate} ({totalDuration} min session).
-              </p>
-            </div>
+        <div
+          className={`rounded-3xl p-6 sm:p-10 shadow-sm border ${
+            isMenMode
+              ? "bg-[#3D302C]/35 border-[#C6A77B]/25 text-[#F3EDE4]"
+              : "bg-[#FAF7F2] border-[#3D302C]/15 text-[#252321]"
+          }`}
+        >
+          {/* STEP 1: Select Service(s) */}
+          {step === 1 && (
+            <div className="space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-editorial text-2xl">
+                    1. {isMenMode ? "Select Men's Grooming Service(s)" : "Select Treatment(s)"}
+                  </h2>
+                  <p className={`text-sm ${isMenMode ? "text-[#F3EDE4]/70" : "text-[#3D302C]/75"}`}>
+                    Choose one or combine multiple rituals in a single visit.
+                  </p>
+                </div>
+                {selectedServices.length > 0 && (
+                  <div
+                    className={`text-sm font-medium px-4 py-2 rounded-full border ${
+                      isMenMode
+                        ? "bg-[#252321] border-[#C6A77B]/45 text-[#C6A77B]"
+                        : "bg-[#F3EDE4] border-[#3D302C]/15 text-[#252321]"
+                    }`}
+                  >
+                    {selectedServices.length} selected · {totalDuration} min · {formatCurrency(totalPrice)}
+                  </div>
+                )}
+              </div>
 
-            {slotsLoading ? (
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-                  <div key={i} className="h-14 rounded-xl bg-[#F3EFE8] animate-pulse" />
-                ))}
-              </div>
-            ) : slots.length === 0 ? (
-              <div className="p-8 text-center rounded-2xl bg-[#F3EFE8] border border-[#E6DFD5]">
-                <p className="font-editorial text-xl text-[#1C1917]">No open slots on this date</p>
-                <p className="text-sm text-[#57534E] mt-1">Please choose another day.</p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                {slots.map((slot) => {
-                  const active = selectedSlot?.start_at === slot.start_at;
-                  return (
+              {/* Category Filter Tabs */}
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-current/10">
+                <div className="flex flex-wrap gap-2">
+                  {(isMenMode ? MEN_CATS : WOMEN_CATS).map((cat) => (
                     <button
-                      key={slot.start_at}
+                      key={cat}
                       type="button"
-                      onClick={() => setSelectedSlot(slot)}
-                      className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
-                        active
-                          ? "bg-[#1C1917] text-[#FAF8F5] border-[#1C1917]"
-                          : "bg-white border-[#E6DFD5] hover:border-[#9A7B56]"
+                      onClick={() => setServiceCategoryFilter(cat)}
+                      className={`px-4 py-2 rounded-full text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors cursor-pointer ${
+                        serviceCategoryFilter === cat
+                          ? isMenMode
+                            ? "bg-[#C6A77B] text-[#252321]"
+                            : "bg-[#252321] text-[#F3EDE4]"
+                          : isMenMode
+                          ? "bg-[#252321]/60 text-[#F3EDE4]/75 hover:text-[#F3EDE4]"
+                          : "bg-white border border-[#3D302C]/12 text-[#3D302C]/80 hover:border-[#C6A77B]"
                       }`}
                     >
-                      <p className="text-sm font-medium">{slot.label}</p>
-                      <p className={`text-[11px] mt-0.5 truncate ${active ? "text-[#E6DFD5]" : "text-[#57534E]"}`}>
-                        with {slot.staff_name.split(" ")[0]}
-                      </p>
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+                {isMenMode && (
+                  <Link
+                    to="/men-services"
+                    className="text-xs uppercase tracking-[0.14em] text-[#C6A77B] hover:underline"
+                  >
+                    View Editorial Men&apos;s Menu →
+                  </Link>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {visibleServices.map((svc) => {
+                  const isSelected = selectedServiceIds.includes(svc.id);
+                  return (
+                    <button
+                      key={svc.id}
+                      type="button"
+                      onClick={() => toggleService(svc.id)}
+                      className={`text-left p-5 rounded-2xl border transition-all flex items-start gap-4 cursor-pointer ${
+                        isSelected
+                          ? isMenMode
+                            ? "border-[#C6A77B] bg-[#252321] ring-1 ring-[#C6A77B]"
+                            : "border-[#C6A77B] bg-[#E6D6D0]/45 ring-1 ring-[#C6A77B]"
+                          : isMenMode
+                          ? "border-[#F3EDE4]/15 bg-[#252321]/50 hover:border-[#C6A77B]/60"
+                          : "border-[#3D302C]/12 bg-white hover:border-[#C6A77B]/70"
+                      }`}
+                    >
+                      <img
+                        src={svc.image_url || (isMenMode ? "/images/men-haircut.jpg" : "/images/service-hair.jpg")}
+                        alt={svc.name}
+                        className="w-16 h-16 rounded-xl object-cover shrink-0"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] uppercase tracking-[0.18em] text-[#C6A77B] font-semibold">
+                            {svc.category}
+                          </span>
+                          <span className="text-sm font-semibold">{formatCurrency(svc.price)}</span>
+                        </div>
+                        <p className="font-editorial text-lg mt-0.5">{svc.name}</p>
+                        <p className={`text-xs line-clamp-1 mt-0.5 ${isMenMode ? "text-[#F3EDE4]/65" : "text-[#3D302C]/70"}`}>
+                          {svc.description}
+                        </p>
+                        <p className={`text-xs flex items-center gap-1 mt-1.5 ${isMenMode ? "text-[#F3EDE4]/70" : "text-[#3D302C]/75"}`}>
+                          <Clock className="w-3 h-3 text-[#C6A77B]" />
+                          {svc.duration_minutes} min
+                        </p>
+                      </div>
                     </button>
                   );
                 })}
               </div>
-            )}
 
-            <div className="flex justify-between pt-4 border-t border-[#E6DFD5]">
-              <button
-                type="button"
-                onClick={() => setStep(3)}
-                className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-[#57534E] hover:text-[#1C1917] cursor-pointer"
-              >
-                <ArrowLeft className="w-4 h-4" /> Back
-              </button>
-              <button
-                type="button"
-                disabled={!selectedSlot}
-                onClick={() => setStep(5)}
-                className="inline-flex items-center gap-2 bg-[#1C1917] hover:bg-[#9A7B56] text-[#FAF8F5] text-xs font-medium uppercase tracking-[0.14em] px-8 py-3.5 rounded-full transition-colors disabled:opacity-40 cursor-pointer"
-              >
-                Your Details <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* STEP 5: Customer Details + Beauty Quiz + Reminder Consent */}
-        {step === 5 && (
-          <div className="space-y-6">
-            <div>
-              <h2 className="font-editorial text-2xl text-[#1C1917]">5. Guest Details & Preferences</h2>
-              <p className="text-sm text-[#57534E]">
-                Confirm where we should send your calendar invite and arrival notes.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs uppercase tracking-[0.12em] text-[#57534E] mb-1.5">
-                  Full Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  placeholder="Riya Sen"
-                  className="w-full rounded-xl border border-[#E6DFD5] bg-[#FAF8F5] px-4 py-3 text-sm focus:outline-none focus:border-[#9A7B56]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs uppercase tracking-[0.12em] text-[#57534E] mb-1.5">
-                  Mobile / WhatsApp *
-                </label>
-                <input
-                  type="tel"
-                  required
-                  value={customerPhone}
-                  onChange={(e) => setCustomerPhone(e.target.value)}
-                  placeholder="+91 98201 44120"
-                  className="w-full rounded-xl border border-[#E6DFD5] bg-[#FAF8F5] px-4 py-3 text-sm focus:outline-none focus:border-[#9A7B56]"
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="block text-xs uppercase tracking-[0.12em] text-[#57534E] mb-1.5">
-                  Email Address *
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={customerEmail}
-                  onChange={(e) => setCustomerEmail(e.target.value)}
-                  placeholder="riya@client.in"
-                  className="w-full rounded-xl border border-[#E6DFD5] bg-[#FAF8F5] px-4 py-3 text-sm focus:outline-none focus:border-[#9A7B56]"
-                />
+              <div className="flex justify-end pt-4 border-t border-current/10">
+                <button
+                  type="button"
+                  disabled={selectedServiceIds.length === 0}
+                  onClick={() => setStep(2)}
+                  className={`inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] px-8 py-3.5 rounded-full transition-colors disabled:opacity-40 cursor-pointer ${
+                    isMenMode
+                      ? "bg-[#C6A77B] hover:bg-[#F3EDE4] text-[#252321]"
+                      : "bg-[#252321] hover:bg-[#C6A77B] text-[#F3EDE4] hover:text-[#252321]"
+                  }`}
+                >
+                  Choose Stylist <ArrowRight className="w-4 h-4" />
+                </button>
               </div>
             </div>
+          )}
 
-            {/* Beauty Quiz Attachment */}
-            <div className="p-5 rounded-2xl bg-[#F3EFE8] border border-[#E6DFD5] space-y-2">
-              <div className="flex items-center justify-between gap-4">
-                <div className="flex items-center gap-2.5">
-                  <UserCheck className="w-4 h-4 text-[#9A7B56]" />
-                  <span className="text-sm font-medium text-[#1C1917]">
-                    Beauty Consultation Quiz Profile
-                  </span>
-                </div>
-                {savedQuiz ? (
-                  <label className="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={attachQuiz}
-                      onChange={(e) => setAttachQuiz(e.target.checked)}
-                      className="accent-[#9A7B56]"
-                    />
-                    Attach to booking
-                  </label>
-                ) : (
-                  <Link to="/consultation" className="text-xs text-[#9A7B56] underline">
-                    Take Quiz Now
-                  </Link>
-                )}
-              </div>
-              {savedQuiz && (
-                <p className="text-xs text-[#57534E]">
-                  Hair: {savedQuiz.hair_type || "—"} · Skin: {savedQuiz.skin_type || "—"} · Look:{" "}
-                  {savedQuiz.desired_look || "—"}
-                </p>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-xs uppercase tracking-[0.12em] text-[#57534E] mb-1.5">
-                Additional Consultation Notes (Optional)
-              </label>
-              <textarea
-                rows={3}
-                value={consultationNotes}
-                onChange={(e) => setConsultationNotes(e.target.value)}
-                placeholder="Any preferences, event timings, or beverage notes..."
-                className="w-full rounded-xl border border-[#E6DFD5] bg-[#FAF8F5] px-4 py-3 text-sm focus:outline-none focus:border-[#9A7B56]"
-              />
-            </div>
-
-            <div className="space-y-2.5 text-sm text-[#57534E]">
-              <label className="flex items-start gap-2.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={reminderConsent}
-                  onChange={(e) => setReminderConsent(e.target.checked)}
-                  className="mt-1 accent-[#9A7B56]"
-                />
-                <span>
-                  I consent to receive appointment confirmations & 24-hour reminders via WhatsApp and Email.
-                </span>
-              </label>
-              <label className="flex items-start gap-2.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={marketingConsent}
-                  onChange={(e) => setMarketingConsent(e.target.checked)}
-                  className="mt-1 accent-[#9A7B56]"
-                />
-                <span>
-                  Receive private seasonal atelier invitations and loyalty privileges.
-                </span>
-              </label>
-            </div>
-
-            <div className="flex justify-between pt-4 border-t border-[#E6DFD5]">
-              <button
-                type="button"
-                onClick={() => setStep(4)}
-                className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-[#57534E] hover:text-[#1C1917] cursor-pointer"
-              >
-                <ArrowLeft className="w-4 h-4" /> Back
-              </button>
-              <button
-                type="button"
-                disabled={!customerName.trim() || customerPhone.trim().length < 6 || !customerEmail.includes("@")}
-                onClick={() => setStep(6)}
-                className="inline-flex items-center gap-2 bg-[#1C1917] hover:bg-[#9A7B56] text-[#FAF8F5] text-xs font-medium uppercase tracking-[0.14em] px-8 py-3.5 rounded-full transition-colors disabled:opacity-40 cursor-pointer"
-              >
-                Review Reservation <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* STEP 6: Review & Confirm */}
-        {step === 6 && selectedSlot && (
-          <div className="space-y-6">
-            <div>
-              <h2 className="font-editorial text-2xl text-[#1C1917]">6. Review & Confirm</h2>
-              <p className="text-sm text-[#57534E]">
-                Final pricing and duration are verified directly by our reservation server.
-              </p>
-            </div>
-
-            <div className="bg-[#FAF8F5] border border-[#E6DFD5] rounded-2xl p-6 space-y-4">
-              <div className="flex flex-wrap justify-between gap-4 pb-4 border-b border-[#E6DFD5]">
-                <div>
-                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#9A7B56]">Treatments</p>
-                  <p className="font-editorial text-xl text-[#1C1917]">
-                    {selectedServices.map((s) => s.name).join(" + ")}
-                  </p>
-                  <p className="text-xs text-[#57534E] mt-1">
-                    {totalDuration} minutes · Specialist: {selectedSlot.staff_name}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#9A7B56]">When</p>
-                  <p className="font-medium text-sm text-[#1C1917]">{selectedDate}</p>
-                  <p className="text-sm text-[#57534E]">{selectedSlot.label}</p>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-[#57534E]">Guest</span>
-                <span className="font-medium text-[#1C1917]">
-                  {customerName} · {customerPhone}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-[#57534E]">Treatment Total</span>
-                <span className="font-medium text-[#1C1917]">{formatCurrency(totalPrice)}</span>
-              </div>
-              {giftCardInfo?.valid && (
-                <div className="flex items-center justify-between text-sm text-[#9A7B56]">
-                  <span>Gift Card Credit ({giftCardCode.toUpperCase()})</span>
-                  <span>- {formatCurrency(Math.min(totalPrice, giftCardInfo.balance))}</span>
-                </div>
-              )}
-              <div className="flex items-center justify-between pt-3 border-t border-[#E6DFD5]">
-                <span className="font-medium text-[#1C1917]">Payable Amount</span>
-                <span className="font-editorial text-2xl text-[#1C1917]">
-                  {formatCurrency(estimatedAfterGift)}
-                </span>
-              </div>
-            </div>
-
-            {/* Gift Card & Optional Pre-Pay */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-4 rounded-2xl border border-[#E6DFD5] space-y-2.5">
-                <label className="flex items-center gap-2 text-xs uppercase tracking-[0.12em] text-[#57534E] font-medium">
-                  <Gift className="w-4 h-4 text-[#9A7B56]" />
-                  Apply Gift Card Code
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={giftCardCode}
-                    onChange={(e) => setGiftCardCode(e.target.value)}
-                    placeholder="GFT-LUXE-2026"
-                    className="flex-1 rounded-xl border border-[#E6DFD5] px-3 py-2 text-sm uppercase focus:outline-none focus:border-[#9A7B56]"
-                  />
+          {/* STEP 2: Choose Stylist */}
+          {step === 2 && (
+            <div className="space-y-6">
+              {/* Selected Service & Price Summary Pill */}
+              {selectedServices.length > 0 && (
+                <div
+                  className={`p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3 ${
+                    isMenMode
+                      ? "bg-[#252321] border-[#C6A77B]/35"
+                      : "bg-[#F3EDE4] border-[#3D302C]/15"
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <Scissors className="w-4 h-4 text-[#C6A77B] shrink-0" />
+                    <div>
+                      <p className="text-[10px] uppercase tracking-[0.18em] text-[#C6A77B] font-semibold">
+                        Selected Service &amp; Price
+                      </p>
+                      <p className="font-editorial text-lg">
+                        {selectedServices.map((s) => s.name).join(" + ")} ·{" "}
+                        <span className="font-sans text-sm font-semibold">
+                          {formatCurrency(totalPrice)} ({totalDuration} min)
+                        </span>
+                      </p>
+                    </div>
+                  </div>
                   <button
                     type="button"
-                    onClick={handleCheckGiftCard}
-                    className="px-4 py-2 rounded-xl bg-[#F3EFE8] hover:bg-[#E6DFD5] text-xs font-medium uppercase tracking-wider cursor-pointer"
+                    onClick={() => setStep(1)}
+                    className="text-xs uppercase tracking-[0.14em] text-[#C6A77B] hover:underline cursor-pointer"
                   >
-                    Apply
+                    Change Service
                   </button>
                 </div>
-                {giftCardInfo && (
-                  <p className={`text-xs ${giftCardInfo.valid ? "text-emerald-700" : "text-red-600"}`}>
-                    {giftCardInfo.message}
+              )}
+
+              <div>
+                <h2 className="font-editorial text-2xl">
+                  2. {isMenMode ? "Choose Preferred Male Stylist" : "Choose Your Specialist"}
+                </h2>
+                <p className={`text-sm ${isMenMode ? "text-[#F3EDE4]/70" : "text-[#3D302C]/75"}`}>
+                  Showing {isMenMode ? "men's grooming directors" : "artists"} certified for all selected services ({eligibleStaff.length} available).
+                </p>
+              </div>
+
+              {eligibleStaff.length === 0 ? (
+                <div className="p-6 rounded-2xl bg-[#3D302C]/20 border border-[#C6A77B]/30 text-sm">
+                  No single specialist performs that exact combination together. Please go back and book them as separate sessions.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedStaffId(null);
+                      setSelectedDate("");
+                      setSelectedSlot(null);
+                    }}
+                    className={`text-left p-5 rounded-2xl border transition-all flex items-center gap-4 cursor-pointer ${
+                      selectedStaffId === null
+                        ? isMenMode
+                          ? "border-[#C6A77B] bg-[#252321] ring-1 ring-[#C6A77B]"
+                          : "border-[#C6A77B] bg-[#E6D6D0]/45 ring-1 ring-[#C6A77B]"
+                        : isMenMode
+                        ? "border-[#F3EDE4]/15 bg-[#252321]/45 hover:border-[#C6A77B]/60"
+                        : "border-[#3D302C]/12 bg-white hover:border-[#C6A77B]/70"
+                    }`}
+                  >
+                    <div className="w-14 h-14 rounded-full bg-[#252321] text-[#F3EDE4] border border-[#C6A77B]/40 flex items-center justify-center shrink-0">
+                      <Sparkles className="w-6 h-6 text-[#C6A77B]" />
+                    </div>
+                    <div>
+                      <p className="font-editorial text-lg">Any Available Stylist</p>
+                      <p className={`text-xs mt-0.5 ${isMenMode ? "text-[#F3EDE4]/65" : "text-[#3D302C]/70"}`}>
+                        Maximum slot flexibility · Paired automatically with an open specialist
+                      </p>
+                    </div>
+                  </button>
+
+                  {eligibleStaff.map((member) => (
+                    <button
+                      key={member.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedStaffId(member.id);
+                        setSelectedDate("");
+                        setSelectedSlot(null);
+                      }}
+                      className={`text-left p-5 rounded-2xl border transition-all flex items-center gap-4 cursor-pointer ${
+                        selectedStaffId === member.id
+                          ? isMenMode
+                            ? "border-[#C6A77B] bg-[#252321] ring-1 ring-[#C6A77B]"
+                            : "border-[#C6A77B] bg-[#E6D6D0]/45 ring-1 ring-[#C6A77B]"
+                          : isMenMode
+                          ? "border-[#F3EDE4]/15 bg-[#252321]/45 hover:border-[#C6A77B]/60"
+                          : "border-[#3D302C]/12 bg-white hover:border-[#C6A77B]/70"
+                      }`}
+                    >
+                      <img
+                        src={member.avatar_url || "/images/stylist-1.jpg"}
+                        alt={member.name}
+                        className="w-14 h-14 rounded-full object-cover object-top border border-[#C6A77B]/40 shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <p className="font-editorial text-lg">{member.name}</p>
+                        <p className="text-xs text-[#C6A77B] truncate">{member.specialty}</p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex justify-between pt-4 border-t border-current/10">
+                <button
+                  type="button"
+                  onClick={() => setStep(1)}
+                  className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] opacity-75 hover:opacity-100 cursor-pointer"
+                >
+                  <ArrowLeft className="w-4 h-4" /> Back
+                </button>
+                <button
+                  type="button"
+                  disabled={eligibleStaff.length === 0}
+                  onClick={() => setStep(3)}
+                  className={`inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] px-8 py-3.5 rounded-full transition-colors disabled:opacity-40 cursor-pointer ${
+                    isMenMode
+                      ? "bg-[#C6A77B] hover:bg-[#F3EDE4] text-[#252321]"
+                      : "bg-[#252321] hover:bg-[#C6A77B] text-[#F3EDE4] hover:text-[#252321]"
+                  }`}
+                >
+                  Choose Date <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 3: Choose Date */}
+          {step === 3 && (
+            <div className="space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h2 className="font-editorial text-2xl">3. Select Appointment Date</h2>
+                  <p className={`text-sm ${isMenMode ? "text-[#F3EDE4]/70" : "text-[#3D302C]/75"}`}>
+                    Closed days (Sundays) and fully booked dates are shaded out automatically.
+                  </p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => shiftMonth(-1)}
+                    className="p-2 rounded-full border border-current/20 hover:border-[#C6A77B] cursor-pointer"
+                    aria-label="Previous month"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <span className="font-editorial text-lg min-w-[150px] text-center">{monthTitle}</span>
+                  <button
+                    type="button"
+                    onClick={() => shiftMonth(1)}
+                    className="p-2 rounded-full border border-current/20 hover:border-[#C6A77B] cursor-pointer"
+                    aria-label="Next month"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              {calendarLoading ? (
+                <div className="h-64 rounded-2xl bg-current/10 animate-pulse" />
+              ) : (
+                <div>
+                  <div className="grid grid-cols-7 gap-2 text-center text-[11px] uppercase tracking-[0.14em] opacity-70 mb-2">
+                    {WEEKDAYS.map((wd) => (
+                      <div key={wd} className="py-2">{wd}</div>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-7 gap-2">
+                    {Array.from({ length: firstDayOffset }).map((_, idx) => (
+                      <div key={`empty-${idx}`} />
+                    ))}
+                    {calendarDays.map((day) => {
+                      const dayNum = Number(day.date.split("-")[2]);
+                      const isSelected = selectedDate === day.date;
+                      return (
+                        <button
+                          key={day.date}
+                          type="button"
+                          disabled={!day.has_slots}
+                          onClick={() => setSelectedDate(day.date)}
+                          className={`p-3 rounded-2xl border text-center transition-all ${
+                            !day.has_slots
+                              ? "opacity-35 border-transparent cursor-not-allowed line-through"
+                              : isSelected
+                              ? isMenMode
+                                ? "bg-[#C6A77B] text-[#252321] border-[#C6A77B] cursor-pointer"
+                                : "bg-[#252321] text-[#F3EDE4] border-[#252321] cursor-pointer"
+                              : isMenMode
+                              ? "bg-[#252321]/60 border-[#F3EDE4]/15 hover:border-[#C6A77B] text-[#F3EDE4] cursor-pointer"
+                              : "bg-white border-[#3D302C]/12 hover:border-[#C6A77B] text-[#252321] cursor-pointer"
+                          }`}
+                        >
+                          <div className="text-sm font-medium">{dayNum}</div>
+                          <div
+                            className={`text-[10px] mt-0.5 ${
+                              isSelected
+                                ? isMenMode
+                                  ? "text-[#252321]"
+                                  : "text-[#C6A77B]"
+                                : "text-[#C6A77B]"
+                            }`}
+                          >
+                            {day.has_slots ? `${day.slot_count} slots` : "Closed"}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex justify-between pt-4 border-t border-current/10">
+                <button
+                  type="button"
+                  onClick={() => setStep(2)}
+                  className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] opacity-75 hover:opacity-100 cursor-pointer"
+                >
+                  <ArrowLeft className="w-4 h-4" /> Back
+                </button>
+                <button
+                  type="button"
+                  disabled={!selectedDate}
+                  onClick={() => setStep(4)}
+                  className={`inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] px-8 py-3.5 rounded-full transition-colors disabled:opacity-40 cursor-pointer ${
+                    isMenMode
+                      ? "bg-[#C6A77B] hover:bg-[#F3EDE4] text-[#252321]"
+                      : "bg-[#252321] hover:bg-[#C6A77B] text-[#F3EDE4] hover:text-[#252321]"
+                  }`}
+                >
+                  Select Time <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 4: Choose Time Slot */}
+          {step === 4 && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="font-editorial text-2xl">4. Select Time Slot</h2>
+                <p className={`text-sm ${isMenMode ? "text-[#F3EDE4]/70" : "text-[#3D302C]/75"}`}>
+                  Real-time availability for {selectedDate} ({totalDuration} min session).
+                </p>
+              </div>
+
+              {slotsLoading ? (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+                    <div key={i} className="h-14 rounded-xl bg-current/10 animate-pulse" />
+                  ))}
+                </div>
+              ) : slots.length === 0 ? (
+                <div className="p-8 text-center rounded-2xl border border-current/15">
+                  <p className="font-editorial text-xl">No open slots on this date</p>
+                  <p className="text-sm opacity-75 mt-1">Please choose another day.</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                  {slots.map((slot) => {
+                    const active = selectedSlot?.start_at === slot.start_at;
+                    return (
+                      <button
+                        key={slot.start_at}
+                        type="button"
+                        onClick={() => setSelectedSlot(slot)}
+                        className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
+                          active
+                            ? isMenMode
+                              ? "bg-[#C6A77B] text-[#252321] border-[#C6A77B]"
+                              : "bg-[#252321] text-[#F3EDE4] border-[#252321]"
+                            : isMenMode
+                            ? "bg-[#252321]/60 border-[#F3EDE4]/15 hover:border-[#C6A77B]"
+                            : "bg-white border-[#3D302C]/12 hover:border-[#C6A77B]"
+                        }`}
+                      >
+                        <p className="text-sm font-semibold">{slot.label}</p>
+                        <p
+                          className={`text-[11px] mt-0.5 truncate ${
+                            active ? "opacity-85" : "opacity-65"
+                          }`}
+                        >
+                          with {slot.staff_name.split(" ")[0]}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className="flex justify-between pt-4 border-t border-current/10">
+                <button
+                  type="button"
+                  onClick={() => setStep(3)}
+                  className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] opacity-75 hover:opacity-100 cursor-pointer"
+                >
+                  <ArrowLeft className="w-4 h-4" /> Back
+                </button>
+                <button
+                  type="button"
+                  disabled={!selectedSlot}
+                  onClick={() => setStep(5)}
+                  className={`inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] px-8 py-3.5 rounded-full transition-colors disabled:opacity-40 cursor-pointer ${
+                    isMenMode
+                      ? "bg-[#C6A77B] hover:bg-[#F3EDE4] text-[#252321]"
+                      : "bg-[#252321] hover:bg-[#C6A77B] text-[#F3EDE4] hover:text-[#252321]"
+                  }`}
+                >
+                  Your Details <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 5: Customer Details + Consultation Profile */}
+          {step === 5 && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="font-editorial text-2xl">5. Guest Details &amp; Preferences</h2>
+                <p className={`text-sm ${isMenMode ? "text-[#F3EDE4]/70" : "text-[#3D302C]/75"}`}>
+                  Confirm where we should send your calendar invite and arrival notes.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs uppercase tracking-[0.12em] opacity-75 mb-1.5">
+                    Full Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    placeholder={isMenMode ? "Arjun Mehta" : "Riya Sen"}
+                    className={`w-full rounded-xl border px-4 py-3 text-sm focus:outline-none focus:border-[#C6A77B] ${
+                      isMenMode
+                        ? "bg-[#252321] border-[#F3EDE4]/20 text-[#F3EDE4]"
+                        : "bg-white border-[#3D302C]/15 text-[#252321]"
+                    }`}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs uppercase tracking-[0.12em] opacity-75 mb-1.5">
+                    Mobile / WhatsApp *
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={customerPhone}
+                    onChange={(e) => setCustomerPhone(e.target.value)}
+                    placeholder="+91 98201 44120"
+                    className={`w-full rounded-xl border px-4 py-3 text-sm focus:outline-none focus:border-[#C6A77B] ${
+                      isMenMode
+                        ? "bg-[#252321] border-[#F3EDE4]/20 text-[#F3EDE4]"
+                        : "bg-white border-[#3D302C]/15 text-[#252321]"
+                    }`}
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs uppercase tracking-[0.12em] opacity-75 mb-1.5">
+                    Email Address *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={customerEmail}
+                    onChange={(e) => setCustomerEmail(e.target.value)}
+                    placeholder={isMenMode ? "arjun@client.in" : "riya@client.in"}
+                    className={`w-full rounded-xl border px-4 py-3 text-sm focus:outline-none focus:border-[#C6A77B] ${
+                      isMenMode
+                        ? "bg-[#252321] border-[#F3EDE4]/20 text-[#F3EDE4]"
+                        : "bg-white border-[#3D302C]/15 text-[#252321]"
+                    }`}
+                  />
+                </div>
+              </div>
+
+              {/* Consultation Quiz Attachment */}
+              <div
+                className={`p-5 rounded-2xl border space-y-2 ${
+                  isMenMode
+                    ? "bg-[#252321]/70 border-[#C6A77B]/25"
+                    : "bg-[#F3EDE4] border-[#3D302C]/12"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-2.5">
+                    <UserCheck className="w-4 h-4 text-[#C6A77B]" />
+                    <span className="text-sm font-medium">
+                      LUMIÈRE Consultation Profile
+                    </span>
+                  </div>
+                  {savedQuiz ? (
+                    <label className="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={attachQuiz}
+                        onChange={(e) => setAttachQuiz(e.target.checked)}
+                        className="accent-[#C6A77B]"
+                      />
+                      Attach to booking
+                    </label>
+                  ) : (
+                    <Link to="/consultation" className="text-xs text-[#C6A77B] underline">
+                      Take Quiz Now
+                    </Link>
+                  )}
+                </div>
+                {savedQuiz && (
+                  <p className="text-xs opacity-75">
+                    Hair: {savedQuiz.hair_type || "—"} · Skin: {savedQuiz.skin_type || "—"} · Look:{" "}
+                    {savedQuiz.desired_look || "—"}
                   </p>
                 )}
               </div>
 
-              <div className="p-4 rounded-2xl border border-[#E6DFD5] flex flex-col justify-between space-y-2">
-                <div className="flex items-center gap-2 text-xs uppercase tracking-[0.12em] text-[#57534E] font-medium">
-                  <ShieldCheck className="w-4 h-4 text-[#9A7B56]" />
-                  Settlement Preference
-                </div>
-                <label className="flex items-start gap-2.5 text-sm text-[#1C1917] cursor-pointer">
+              <div>
+                <label className="block text-xs uppercase tracking-[0.12em] opacity-75 mb-1.5">
+                  Additional Consultation Notes (Optional)
+                </label>
+                <textarea
+                  rows={3}
+                  value={consultationNotes}
+                  onChange={(e) => setConsultationNotes(e.target.value)}
+                  placeholder={
+                    isMenMode
+                      ? "Taper preference, beard line notes, sensitive skin, or beverage..."
+                      : "Any preferences, event timings, or beverage notes..."
+                  }
+                  className={`w-full rounded-xl border px-4 py-3 text-sm focus:outline-none focus:border-[#C6A77B] ${
+                    isMenMode
+                      ? "bg-[#252321] border-[#F3EDE4]/20 text-[#F3EDE4]"
+                      : "bg-white border-[#3D302C]/15 text-[#252321]"
+                  }`}
+                />
+              </div>
+
+              <div className="space-y-2.5 text-sm opacity-85">
+                <label className="flex items-start gap-2.5 cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={payNow}
-                    onChange={(e) => setPayNow(e.target.checked)}
-                    className="mt-1 accent-[#9A7B56]"
+                    checked={reminderConsent}
+                    onChange={(e) => setReminderConsent(e.target.checked)}
+                    className="mt-1 accent-[#C6A77B]"
                   />
                   <span>
-                    Complete instant verified payment now (otherwise pay seamlessly at the atelier).
+                    I consent to receive appointment confirmations &amp; 24-hour reminders via WhatsApp and Email.
+                  </span>
+                </label>
+                <label className="flex items-start gap-2.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={marketingConsent}
+                    onChange={(e) => setMarketingConsent(e.target.checked)}
+                    className="mt-1 accent-[#C6A77B]"
+                  />
+                  <span>
+                    Receive private seasonal atelier invitations and LUMIÈRE Privé loyalty privileges.
                   </span>
                 </label>
               </div>
-            </div>
 
-            {policy && (
-              <div className="p-4 rounded-2xl bg-[#F3EFE8] border border-[#E6DFD5] text-xs text-[#57534E] leading-relaxed">
-                <strong className="text-[#1C1917] uppercase tracking-wider">Cancellation Policy: </strong>
-                {policy.policy_text}
+              <div className="flex justify-between pt-4 border-t border-current/10">
+                <button
+                  type="button"
+                  onClick={() => setStep(4)}
+                  className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] opacity-75 hover:opacity-100 cursor-pointer"
+                >
+                  <ArrowLeft className="w-4 h-4" /> Back
+                </button>
+                <button
+                  type="button"
+                  disabled={!customerName.trim() || customerPhone.trim().length < 6 || !customerEmail.includes("@")}
+                  onClick={() => setStep(6)}
+                  className={`inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] px-8 py-3.5 rounded-full transition-colors disabled:opacity-40 cursor-pointer ${
+                    isMenMode
+                      ? "bg-[#C6A77B] hover:bg-[#F3EDE4] text-[#252321]"
+                      : "bg-[#252321] hover:bg-[#C6A77B] text-[#F3EDE4] hover:text-[#252321]"
+                  }`}
+                >
+                  Review Booking Summary <ArrowRight className="w-4 h-4" />
+                </button>
               </div>
-            )}
+            </div>
+          )}
 
-            <div className="flex justify-between pt-4 border-t border-[#E6DFD5]">
-              <button
-                type="button"
-                onClick={() => setStep(5)}
-                className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-[#57534E] hover:text-[#1C1917] cursor-pointer"
+          {/* STEP 6: Booking Summary + Payment Option + Confirm */}
+          {step === 6 && selectedSlot && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="font-editorial text-2xl">6. Booking Summary &amp; Payment</h2>
+                <p className={`text-sm ${isMenMode ? "text-[#F3EDE4]/70" : "text-[#3D302C]/75"}`}>
+                  Final pricing and duration are verified directly by our reservation server.
+                </p>
+              </div>
+
+              <div
+                className={`border rounded-2xl p-6 space-y-4 ${
+                  isMenMode
+                    ? "bg-[#252321] border-[#C6A77B]/35"
+                    : "bg-white border-[#3D302C]/15"
+                }`}
               >
-                <ArrowLeft className="w-4 h-4" /> Back
-              </button>
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={handleConfirmBooking}
-                className="inline-flex items-center gap-2 bg-[#9A7B56] hover:bg-[#7E6242] text-[#FAF8F5] text-xs font-medium uppercase tracking-[0.14em] px-9 py-4 rounded-full transition-colors disabled:opacity-50 cursor-pointer"
+                <div className="pb-4 border-b border-current/10 flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <p className="text-[11px] uppercase tracking-[0.18em] text-[#C6A77B] font-semibold">
+                      {isMenMode ? "Men's Service(s)" : "Women's Service(s)"}
+                    </p>
+                    <p className="font-editorial text-2xl mt-0.5">
+                      {selectedServices.map((s) => s.name).join(" + ")}
+                    </p>
+                  </div>
+                  <span className="px-3 py-1 rounded-full text-[11px] uppercase tracking-wider bg-[#C6A77B]/20 text-[#C6A77B] font-semibold">
+                    {isMenMode ? "Men's Atelier" : "Women's Sanctuary"}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm pb-4 border-b border-current/10">
+                  <div className="flex items-center justify-between sm:block">
+                    <span className="text-xs uppercase tracking-wider opacity-65 block">Selected Stylist</span>
+                    <span className="font-medium">{selectedSlot.staff_name}</span>
+                  </div>
+                  <div className="flex items-center justify-between sm:block">
+                    <span className="text-xs uppercase tracking-wider opacity-65 block">Appointment Date</span>
+                    <span className="font-medium">{selectedDate}</span>
+                  </div>
+                  <div className="flex items-center justify-between sm:block">
+                    <span className="text-xs uppercase tracking-wider opacity-65 block">Appointment Time</span>
+                    <span className="font-medium">{selectedSlot.label}</span>
+                  </div>
+                  <div className="flex items-center justify-between sm:block">
+                    <span className="text-xs uppercase tracking-wider opacity-65 block">Service Duration</span>
+                    <span className="font-medium">{totalDuration} minutes</span>
+                  </div>
+                </div>
+
+                <div className="space-y-2.5 text-sm">
+                  <div className="flex items-center justify-between">
+                    <span className="opacity-75">Guest</span>
+                    <span className="font-medium">
+                      {customerName} · {customerPhone}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="opacity-75">Service Price</span>
+                    <span className="font-medium">{formatCurrency(totalPrice)}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="opacity-75">Taxes</span>
+                    <span className="font-medium">Included (GST Inclusive)</span>
+                  </div>
+                  {giftCardInfo?.valid && (
+                    <div className="flex items-center justify-between text-[#C6A77B]">
+                      <span>Gift Card Credit ({giftCardCode.toUpperCase()})</span>
+                      <span>- {formatCurrency(Math.min(totalPrice, giftCardInfo.balance))}</span>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between pt-3 border-t border-current/15">
+                    <span className="font-semibold">Final Payable Amount</span>
+                    <span className="font-editorial text-3xl text-[#C6A77B]">
+                      {formatCurrency(estimatedAfterGift)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Gift Card & Payment Option */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="p-4 rounded-2xl border border-current/15 space-y-2.5">
+                  <label className="flex items-center gap-2 text-xs uppercase tracking-[0.12em] opacity-80 font-semibold">
+                    <Gift className="w-4 h-4 text-[#C6A77B]" />
+                    Apply Gift Card Code
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={giftCardCode}
+                      onChange={(e) => setGiftCardCode(e.target.value)}
+                      placeholder="GFT-LUXE-2026"
+                      className={`flex-1 rounded-xl border px-3 py-2 text-sm uppercase focus:outline-none focus:border-[#C6A77B] ${
+                        isMenMode
+                          ? "bg-[#252321] border-[#F3EDE4]/20 text-[#F3EDE4]"
+                          : "bg-white border-[#3D302C]/15 text-[#252321]"
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={handleCheckGiftCard}
+                      className="px-4 py-2 rounded-xl bg-[#C6A77B] text-[#252321] text-xs font-semibold uppercase tracking-wider cursor-pointer"
+                    >
+                      Apply
+                    </button>
+                  </div>
+                  {giftCardInfo && (
+                    <p className={`text-xs ${giftCardInfo.valid ? "text-emerald-400" : "text-red-400"}`}>
+                      {giftCardInfo.message}
+                    </p>
+                  )}
+                </div>
+
+                <div className="p-4 rounded-2xl border border-current/15 flex flex-col justify-between space-y-3">
+                  <div className="flex items-center gap-2 text-xs uppercase tracking-[0.12em] opacity-80 font-semibold">
+                    <ShieldCheck className="w-4 h-4 text-[#C6A77B]" />
+                    Choose Payment Option
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPayNow(false)}
+                      className={`py-2.5 px-3 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
+                        !payNow
+                          ? "bg-[#C6A77B] text-[#252321] border-[#C6A77B]"
+                          : "border-current/20 opacity-80 hover:opacity-100"
+                      }`}
+                    >
+                      Pay at Salon
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPayNow(true)}
+                      className={`py-2.5 px-3 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
+                        payNow
+                          ? "bg-[#C6A77B] text-[#252321] border-[#C6A77B]"
+                          : "border-current/20 opacity-80 hover:opacity-100"
+                      }`}
+                    >
+                      Pay Online Now
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {policy && (
+                <div className="p-4 rounded-2xl border border-current/15 text-xs opacity-80 leading-relaxed">
+                  <strong className="uppercase tracking-wider text-[#C6A77B]">Cancellation Policy: </strong>
+                  {policy.policy_text}
+                </div>
+              )}
+
+              <div className="flex justify-between pt-4 border-t border-current/10">
+                <button
+                  type="button"
+                  onClick={() => setStep(5)}
+                  className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] opacity-75 hover:opacity-100 cursor-pointer"
+                >
+                  <ArrowLeft className="w-4 h-4" /> Back
+                </button>
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={handleConfirmBooking}
+                  className="inline-flex items-center gap-2 bg-[#C6A77B] hover:bg-[#F3EDE4] text-[#252321] text-xs font-semibold uppercase tracking-[0.14em] px-9 py-4 rounded-full transition-colors disabled:opacity-50 cursor-pointer"
+                >
+                  {submitting ? "Locking Time Slot..." : "Confirm Appointment"}
+                  <CheckCircle2 className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 7: Confirmation Screen */}
+          {step === 7 && confirmedBooking && (
+            <div className="text-center space-y-7 py-4">
+              <div className="w-16 h-16 rounded-full border border-[#C6A77B] text-[#C6A77B] flex items-center justify-center mx-auto">
+                <CheckCircle2 className="w-8 h-8" />
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-xs uppercase tracking-[0.22em] text-[#C6A77B] font-semibold">
+                  {confirmedBooking.status === "pending"
+                    ? "Request Received · Pending Studio Approval"
+                    : "Appointment Confirmed"}
+                </p>
+                <h2 className="font-editorial text-3xl sm:text-4xl">
+                  We look forward to welcoming you, {confirmedBooking.customer_name.split(" ")[0]}.
+                </h2>
+                <p className="text-sm opacity-80">
+                  Booking Reference:{" "}
+                  <span className="font-mono font-semibold bg-[#C6A77B]/20 text-[#C6A77B] px-3 py-1 rounded-lg border border-[#C6A77B]/40">
+                    {confirmedBooking.booking_ref}
+                  </span>
+                </p>
+              </div>
+
+              <div
+                className={`max-w-lg mx-auto border rounded-2xl p-6 text-left space-y-3 text-sm ${
+                  isMenMode
+                    ? "bg-[#252321] border-[#C6A77B]/30"
+                    : "bg-white border-[#3D302C]/15"
+                }`}
               >
-                {submitting ? "Locking Time Slot..." : "Confirm Appointment"}
-                <CheckCircle2 className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        )}
+                <div className="flex justify-between">
+                  <span className="opacity-70">Service(s)</span>
+                  <span className="font-medium text-right">
+                    {confirmedBooking.service_names.join(" + ")}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="opacity-70">Stylist</span>
+                  <span className="font-medium">{confirmedBooking.staff_name}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="opacity-70">Date &amp; Time</span>
+                  <span className="font-medium">
+                    {new Date(confirmedBooking.start_at).toLocaleString("en-IN", {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    })}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="opacity-70">Verified Total</span>
+                  <span className="font-medium">
+                    {formatCurrency(confirmedBooking.total_price)} (
+                    {confirmedBooking.payment?.status === "paid" ? "Paid" : "Pay at Salon"})
+                  </span>
+                </div>
+                <div className="pt-2 border-t border-current/10 text-xs text-[#C6A77B] flex items-center gap-2">
+                  <CalendarIcon className="w-4 h-4" />
+                  <span>
+                    Confirmation dispatched via Email
+                    {confirmedBooking.reminder_consent ? " & WhatsApp (24h reminder scheduled)" : ""}.
+                  </span>
+                </div>
+              </div>
 
-        {/* STEP 7: Confirmation Screen */}
-        {step === 7 && confirmedBooking && (
-          <div className="text-center space-y-7 py-4">
-            <div className="w-16 h-16 rounded-full bg-[#F3EFE8] border border-[#9A7B56] text-[#9A7B56] flex items-center justify-center mx-auto">
-              <CheckCircle2 className="w-8 h-8" />
-            </div>
-
-            <div className="space-y-2">
-              <p className="text-xs uppercase tracking-[0.2em] text-[#9A7B56] font-medium">
-                {confirmedBooking.status === "pending"
-                  ? "Request Received · Pending Studio Approval"
-                  : "Appointment Confirmed"}
-              </p>
-              <h2 className="font-editorial text-3xl sm:text-4xl text-[#1C1917]">
-                We look forward to welcoming you, {confirmedBooking.customer_name.split(" ")[0]}.
-              </h2>
-              <p className="text-sm text-[#57534E]">
-                Booking Reference:{" "}
-                <span className="font-mono font-semibold text-[#1C1917] bg-[#F3EFE8] px-3 py-1 rounded-lg border border-[#E6DFD5]">
-                  {confirmedBooking.booking_ref}
-                </span>
-              </p>
-            </div>
-
-            <div className="max-w-lg mx-auto bg-[#FAF8F5] border border-[#E6DFD5] rounded-2xl p-6 text-left space-y-3 text-sm">
-              <div className="flex justify-between">
-                <span className="text-[#57534E]">Service(s)</span>
-                <span className="font-medium text-[#1C1917] text-right">
-                  {confirmedBooking.service_names.join(" + ")}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#57534E]">Stylist</span>
-                <span className="font-medium text-[#1C1917]">{confirmedBooking.staff_name}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#57534E]">Date & Time</span>
-                <span className="font-medium text-[#1C1917]">
-                  {new Date(confirmedBooking.start_at).toLocaleString("en-IN", {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  })}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#57534E]">Verified Total</span>
-                <span className="font-medium text-[#1C1917]">
-                  {formatCurrency(confirmedBooking.total_price)} (
-                  {confirmedBooking.payment?.status === "paid" ? "Paid" : "Pay at Salon"})
-                </span>
-              </div>
-              <div className="pt-2 border-t border-[#E6DFD5] text-xs text-[#9A7B56] flex items-center gap-2">
-                <CalendarIcon className="w-4 h-4" />
-                <span>
-                  Confirmation dispatched via Email
-                  {confirmedBooking.reminder_consent ? " & WhatsApp (24h reminder scheduled)" : ""}.
-                </span>
+              <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
+                <a
+                  href={`/api/bookings/${confirmedBooking.id}/ics`}
+                  download={`${confirmedBooking.booking_ref}.ics`}
+                  className="inline-flex items-center gap-2 bg-[#C6A77B] hover:bg-[#F3EDE4] text-[#252321] text-xs font-semibold uppercase tracking-[0.14em] px-7 py-3.5 rounded-full transition-colors"
+                >
+                  <Download className="w-4 h-4" /> Add to Calendar (.ics)
+                </a>
+                <Link
+                  to="/portal"
+                  className="inline-flex items-center gap-2 border border-current/25 hover:border-[#C6A77B] text-xs font-medium uppercase tracking-[0.14em] px-7 py-3.5 rounded-full transition-colors"
+                >
+                  Manage in Client Portal
+                </Link>
               </div>
             </div>
-
-            <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
-              <a
-                href={`/api/bookings/${confirmedBooking.id}/ics`}
-                download={`${confirmedBooking.booking_ref}.ics`}
-                className="inline-flex items-center gap-2 bg-[#1C1917] hover:bg-[#9A7B56] text-[#FAF8F5] text-xs font-medium uppercase tracking-[0.14em] px-7 py-3.5 rounded-full transition-colors"
-              >
-                <Download className="w-4 h-4" /> Add to Calendar (.ics)
-              </a>
-              <Link
-                to="/portal"
-                className="inline-flex items-center gap-2 border border-[#1C1917]/30 hover:border-[#9A7B56] text-xs font-medium uppercase tracking-[0.14em] px-7 py-3.5 rounded-full transition-colors"
-              >
-                Manage in Client Portal
-              </Link>
-            </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );

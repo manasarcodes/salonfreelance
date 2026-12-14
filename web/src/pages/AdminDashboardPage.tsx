@@ -48,10 +48,23 @@ export function AdminDashboardPage() {
   const [feedback, setFeedback] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
 
+  // Services filter & inline editor
+  const [svcGenderFilter, setSvcGenderFilter] = useState<"all" | "women" | "men">("all");
+  const [editingSvcId, setEditingSvcId] = useState<number | null>(null);
+  const [editSvcForm, setEditSvcForm] = useState({
+    name: "",
+    category: "Hair",
+    gender: "women" as "women" | "men" | "unisex",
+    description: "",
+    price: 999,
+    duration_minutes: 60,
+  });
+
   // New Service Form
   const [newSvc, setNewSvc] = useState({
     name: "",
     category: "Hair",
+    gender: "women" as "women" | "men" | "unisex",
     description: "",
     price: 999,
     duration_minutes: 60,
@@ -61,6 +74,7 @@ export function AdminDashboardPage() {
   // New Staff Form
   const [newStaff, setNewStaff] = useState({
     name: "",
+    gender: "female" as "female" | "male" | "unisex",
     specialty: "",
     bio: "",
     avatar_url: "/images/stylist-1.jpg",
@@ -165,6 +179,11 @@ export function AdminDashboardPage() {
     }
   };
 
+  const filteredServices = useMemo(() => {
+    if (svcGenderFilter === "all") return services;
+    return services.filter((s) => (s.gender || "women") === svcGenderFilter);
+  }, [services, svcGenderFilter]);
+
   const handleCreateService = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg("");
@@ -172,16 +191,54 @@ export function AdminDashboardPage() {
       await api.createService({ ...newSvc, active: true });
       setNewSvc({
         name: "",
-        category: "Hair",
+        category: newSvc.gender === "men" ? "Hair Services" : "Hair",
+        gender: newSvc.gender,
         description: "",
         price: 999,
         duration_minutes: 60,
-        image_url: "/images/service-hair.jpg",
+        image_url: newSvc.gender === "men" ? "/images/men-haircut.jpg" : "/images/service-hair.jpg",
       });
       setFeedback("Service added to catalog.");
       await loadAll();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Could not create service");
+    }
+  };
+
+  const startEditingService = (svc: Service) => {
+    setEditingSvcId(svc.id);
+    setEditSvcForm({
+      name: svc.name,
+      category: svc.category,
+      gender: (svc.gender as "women" | "men" | "unisex") || "women",
+      description: svc.description,
+      price: Number(svc.price),
+      duration_minutes: svc.duration_minutes,
+    });
+  };
+
+  const handleSaveServiceEdit = async (svcId: number) => {
+    setErrorMsg("");
+    setFeedback("");
+    try {
+      await api.updateService(svcId, editSvcForm);
+      setEditingSvcId(null);
+      setFeedback("Service details updated.");
+      await loadAll();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Could not update service");
+    }
+  };
+
+  const handleDeleteService = async (svc: Service) => {
+    setErrorMsg("");
+    setFeedback("");
+    try {
+      await api.deleteService(svc.id, true);
+      setFeedback(`Removed or archived "${svc.name}".`);
+      await loadAll();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Could not delete service");
     }
   };
 
@@ -191,17 +248,6 @@ export function AdminDashboardPage() {
       await loadAll();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Only admins can modify services");
-    }
-  };
-
-  const handleUpdateServicePrice = async (svc: Service, newPrice: number) => {
-    if (!newPrice || newPrice <= 0) return;
-    try {
-      await api.updateService(svc.id, { price: newPrice });
-      setFeedback(`Updated price for ${svc.name}.`);
-      await loadAll();
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to update price");
     }
   };
 
@@ -219,6 +265,7 @@ export function AdminDashboardPage() {
       });
       setNewStaff({
         name: "",
+        gender: "female",
         specialty: "",
         bio: "",
         avatar_url: "/images/stylist-1.jpg",
@@ -581,15 +628,43 @@ export function AdminDashboardPage() {
               onChange={(e) => setNewSvc((p) => ({ ...p, name: e.target.value }))}
               className="w-full rounded-xl border border-[#E6DFD5] px-4 py-2.5 text-sm"
             />
-            <select
-              value={newSvc.category}
-              onChange={(e) => setNewSvc((p) => ({ ...p, category: e.target.value }))}
-              className="w-full rounded-xl border border-[#E6DFD5] px-4 py-2.5 text-sm bg-white"
-            >
-              {["Hair", "Skin", "Nails", "Makeup"].map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
+            <div className="grid grid-cols-2 gap-3">
+              <select
+                value={newSvc.gender}
+                onChange={(e) => {
+                  const g = e.target.value as "women" | "men" | "unisex";
+                  setNewSvc((p) => ({
+                    ...p,
+                    gender: g,
+                    category: g === "men" ? "Hair Services" : "Hair",
+                    image_url: g === "men" ? "/images/men-haircut.jpg" : "/images/service-hair.jpg",
+                  }));
+                }}
+                className="w-full rounded-xl border border-[#E6DFD5] px-3 py-2.5 text-sm bg-white"
+              >
+                <option value="women">Women&apos;s</option>
+                <option value="men">Men&apos;s</option>
+                <option value="unisex">Unisex</option>
+              </select>
+              <select
+                value={newSvc.category}
+                onChange={(e) => setNewSvc((p) => ({ ...p, category: e.target.value }))}
+                className="w-full rounded-xl border border-[#E6DFD5] px-3 py-2.5 text-sm bg-white"
+              >
+                {[
+                  "Hair",
+                  "Skin",
+                  "Nails",
+                  "Makeup",
+                  "Hair Services",
+                  "Beard & Grooming",
+                  "Skin & Facial",
+                  "Premium Packages",
+                ].map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <input
                 type="number"
@@ -611,6 +686,20 @@ export function AdminDashboardPage() {
                 className="w-full rounded-xl border border-[#E6DFD5] px-4 py-2.5 text-sm"
               />
             </div>
+            <select
+              value={newSvc.image_url}
+              onChange={(e) => setNewSvc((p) => ({ ...p, image_url: e.target.value }))}
+              className="w-full rounded-xl border border-[#E6DFD5] px-4 py-2.5 text-sm bg-white"
+            >
+              <option value="/images/service-hair.jpg">Women&apos;s Hair Photo</option>
+              <option value="/images/service-skin.jpg">Women&apos;s Facial Photo</option>
+              <option value="/images/service-nails.jpg">Women&apos;s Nails Photo</option>
+              <option value="/images/service-makeup.jpg">Women&apos;s Makeup Photo</option>
+              <option value="/images/men-haircut.jpg">Men&apos;s Haircut Photo</option>
+              <option value="/images/men-beard.jpg">Men&apos;s Beard &amp; Grooming Photo</option>
+              <option value="/images/men-facial.jpg">Men&apos;s Skin &amp; Facial Photo</option>
+              <option value="/images/hero-men.jpg">Men&apos;s Premium Portrait</option>
+            </select>
             <textarea
               rows={3}
               placeholder="Editorial description"
@@ -626,37 +715,171 @@ export function AdminDashboardPage() {
             </button>
           </form>
 
-          <div className="lg:col-span-8 space-y-3">
-            {services.map((svc) => (
-              <div
-                key={svc.id}
-                className="bg-white border border-[#E6DFD5] rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-              >
-                <div>
-                  <span className="text-[11px] uppercase tracking-wider text-[#9A7B56]">{svc.category}</span>
-                  <h3 className="font-editorial text-xl text-[#1C1917]">{svc.name}</h3>
-                  <p className="text-xs text-[#57534E]">
-                    {svc.duration_minutes} min · {formatCurrency(svc.price)}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
+          <div className="lg:col-span-8 space-y-4">
+            {/* Experience Filter (All / Women's Services / Men's Services) */}
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-[#E6DFD5] rounded-2xl p-3">
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { id: "all", label: `All Services (${services.length})` },
+                  {
+                    id: "women",
+                    label: `Women's Services (${services.filter((s) => (s.gender || "women") === "women").length})`,
+                  },
+                  {
+                    id: "men",
+                    label: `Men's Services (${services.filter((s) => s.gender === "men").length})`,
+                  },
+                ].map((f) => (
                   <button
+                    key={f.id}
                     type="button"
-                    onClick={() => handleUpdateServicePrice(svc, Number(svc.price) + 100)}
-                    className="px-3 py-1.5 rounded-full border border-[#E6DFD5] text-xs hover:border-[#9A7B56] cursor-pointer"
-                  >
-                    +₹100
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleToggleServiceActive(svc)}
-                    className={`px-4 py-1.5 rounded-full text-xs font-medium cursor-pointer ${
-                      svc.active ? "bg-emerald-100 text-emerald-800" : "bg-[#E6DFD5] text-[#57534E]"
+                    onClick={() => setSvcGenderFilter(f.id as "all" | "women" | "men")}
+                    className={`px-4 py-2 rounded-full text-xs font-medium uppercase tracking-wider cursor-pointer transition-colors ${
+                      svcGenderFilter === f.id
+                        ? "bg-[#1C1917] text-[#FAF8F5]"
+                        : "bg-[#F3EFE8] text-[#57534E] hover:bg-[#E6DFD5]"
                     }`}
                   >
-                    {svc.active ? "Active" : "Inactive"}
+                    {f.label}
                   </button>
-                </div>
+                ))}
+              </div>
+            </div>
+
+            {filteredServices.map((svc) => (
+              <div
+                key={svc.id}
+                className="bg-white border border-[#E6DFD5] rounded-2xl p-5 space-y-4"
+              >
+                {editingSvcId === svc.id ? (
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <input
+                        type="text"
+                        value={editSvcForm.name}
+                        onChange={(e) => setEditSvcForm((p) => ({ ...p, name: e.target.value }))}
+                        className="sm:col-span-2 rounded-xl border border-[#E6DFD5] px-3 py-2 text-sm"
+                        placeholder="Service name"
+                      />
+                      <select
+                        value={editSvcForm.gender}
+                        onChange={(e) =>
+                          setEditSvcForm((p) => ({
+                            ...p,
+                            gender: e.target.value as "women" | "men" | "unisex",
+                          }))
+                        }
+                        className="rounded-xl border border-[#E6DFD5] px-3 py-2 text-sm bg-white"
+                      >
+                        <option value="women">Women&apos;s</option>
+                        <option value="men">Men&apos;s</option>
+                        <option value="unisex">Unisex</option>
+                      </select>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <select
+                        value={editSvcForm.category}
+                        onChange={(e) => setEditSvcForm((p) => ({ ...p, category: e.target.value }))}
+                        className="rounded-xl border border-[#E6DFD5] px-3 py-2 text-sm bg-white"
+                      >
+                        {[
+                          "Hair",
+                          "Skin",
+                          "Nails",
+                          "Makeup",
+                          "Hair Services",
+                          "Beard & Grooming",
+                          "Skin & Facial",
+                          "Premium Packages",
+                        ].map((c) => (
+                          <option key={c} value={c}>{c}</option>
+                        ))}
+                      </select>
+                      <input
+                        type="number"
+                        min={50}
+                        value={editSvcForm.price}
+                        onChange={(e) => setEditSvcForm((p) => ({ ...p, price: Number(e.target.value) }))}
+                        className="rounded-xl border border-[#E6DFD5] px-3 py-2 text-sm"
+                        placeholder="Price ₹"
+                      />
+                      <input
+                        type="number"
+                        min={15}
+                        step={5}
+                        value={editSvcForm.duration_minutes}
+                        onChange={(e) =>
+                          setEditSvcForm((p) => ({ ...p, duration_minutes: Number(e.target.value) }))
+                        }
+                        className="rounded-xl border border-[#E6DFD5] px-3 py-2 text-sm"
+                        placeholder="Duration (min)"
+                      />
+                    </div>
+                    <textarea
+                      rows={2}
+                      value={editSvcForm.description}
+                      onChange={(e) => setEditSvcForm((p) => ({ ...p, description: e.target.value }))}
+                      className="w-full rounded-xl border border-[#E6DFD5] px-3 py-2 text-sm"
+                      placeholder="Description"
+                    />
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditingSvcId(null)}
+                        className="px-4 py-1.5 rounded-full border border-[#E6DFD5] text-xs cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleSaveServiceEdit(svc.id)}
+                        className="px-5 py-1.5 rounded-full bg-[#1C1917] text-[#FAF8F5] text-xs font-medium cursor-pointer"
+                      >
+                        Save Changes
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#252321] text-[#C6A77B] font-semibold">
+                          {svc.gender === "men" ? "Men's" : svc.gender === "unisex" ? "Unisex" : "Women's"}
+                        </span>
+                        <span className="text-[11px] uppercase tracking-wider text-[#9A7B56]">{svc.category}</span>
+                      </div>
+                      <h3 className="font-editorial text-xl text-[#1C1917] mt-1">{svc.name}</h3>
+                      <p className="text-xs text-[#57534E]">
+                        {svc.duration_minutes} min · {formatCurrency(svc.price)}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => startEditingService(svc)}
+                        className="px-3.5 py-1.5 rounded-full border border-[#E6DFD5] text-xs hover:border-[#9A7B56] cursor-pointer"
+                      >
+                        Edit Price &amp; Details
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleServiceActive(svc)}
+                        className={`px-4 py-1.5 rounded-full text-xs font-medium cursor-pointer ${
+                          svc.active ? "bg-emerald-100 text-emerald-800" : "bg-[#E6DFD5] text-[#57534E]"
+                        }`}
+                      >
+                        {svc.active ? "Active" : "Inactive"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteService(svc)}
+                        className="px-3.5 py-1.5 rounded-full border border-red-200 text-red-700 text-xs hover:bg-red-50 cursor-pointer"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -676,6 +899,22 @@ export function AdminDashboardPage() {
               onChange={(e) => setNewStaff((p) => ({ ...p, name: e.target.value }))}
               className="w-full rounded-xl border border-[#E6DFD5] px-4 py-2.5 text-sm"
             />
+            <select
+              value={newStaff.gender}
+              onChange={(e) =>
+                setNewStaff((p) => ({
+                  ...p,
+                  gender: e.target.value as "female" | "male" | "unisex",
+                  avatar_url:
+                    e.target.value === "male" ? "/images/stylist-male-1.jpg" : "/images/stylist-1.jpg",
+                }))
+              }
+              className="w-full rounded-xl border border-[#E6DFD5] px-4 py-2.5 text-sm bg-white"
+            >
+              <option value="female">Female Stylist</option>
+              <option value="male">Male Stylist</option>
+              <option value="unisex">Unisex Specialist</option>
+            </select>
             <input
               type="text"
               required
