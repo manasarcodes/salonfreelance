@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  BarChart3,
   Calendar,
   CheckCircle2,
   Clock,
+  Film,
   Plus,
   Scissors,
   Shield,
@@ -15,6 +15,7 @@ import { formatCurrency } from "../config/theme";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 import { api } from "../lib/api";
+import { AdminVideoGallery } from "../components/AdminVideoGallery";
 import type {
   AnalyticsReport,
   Booking,
@@ -31,7 +32,8 @@ const WEEKDAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export function AdminDashboardPage() {
   const { user, login, loading: authLoading } = useAuth();
   const { isKn, t } = useLanguage();
-  const [tab, setTab] = useState<"appointments" | "services" | "staff" | "crm" | "reviews">("appointments");
+  const [tab, setTab] = useState<"appointments" | "services" | "staff" | "crm" | "gallery">("appointments");
+  const [gallerySubtab, setGallerySubtab] = useState<"photos" | "videos">("photos");
 
   const [loginEmail, setLoginEmail] = useState("admin@atelierbeauty.in");
   const [loginPass, setLoginPass] = useState("AtelierAdmin!23");
@@ -451,7 +453,7 @@ export function AdminDashboardPage() {
           { id: "services", label: t.adminPage.tabs.services, icon: Scissors },
           { id: "staff", label: t.adminPage.tabs.staff, icon: Clock },
           { id: "crm", label: t.adminPage.tabs.crm, icon: Users },
-          { id: "reviews", label: t.adminPage.tabs.reviews, icon: BarChart3 },
+          { id: "gallery", label: "Gallery Management", icon: Film },
         ].map((item) => {
           const Icon = item.icon;
           return (
@@ -482,6 +484,30 @@ export function AdminDashboardPage() {
           {errorMsg}
         </div>
       )}
+
+      {tab === "gallery" && (
+        <div className="flex flex-wrap gap-2 border-b border-[#E6DFD5] pb-4">
+          {[
+            { id: "photos", label: "Photo Gallery" },
+            { id: "videos", label: "Video Gallery" },
+          ].map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setGallerySubtab(item.id as "photos" | "videos")}
+              className={`rounded-full px-5 py-2.5 text-xs uppercase tracking-[0.12em] transition-colors ${
+                gallerySubtab === item.id
+                  ? "bg-[#3D302C] text-[#F3EDE4]"
+                  : "bg-white text-[#57534E] hover:bg-[#F3EFE8]"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {tab === "gallery" && gallerySubtab === "videos" && <AdminVideoGallery />}
 
       {/* TAB: APPOINTMENTS */}
       {tab === "appointments" && (
@@ -1118,7 +1144,7 @@ export function AdminDashboardPage() {
       )}
 
       {/* TAB: REVIEWS & ANALYTICS REPORTS */}
-      {tab === "reviews" && (
+      {tab === "gallery" && gallerySubtab === "photos" && (
         <div className="space-y-8">
           {report && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1150,7 +1176,7 @@ export function AdminDashboardPage() {
           )}
 
           <div className="space-y-4">
-            <h2 className="font-editorial text-2xl text-[#1C1917]">Review & Gallery Moderation</h2>
+            <h2 className="font-editorial text-2xl text-[#1C1917]">Photo Review & Gallery Moderation</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {reviews.map((rev) => (
                 <div key={rev.id} className="bg-white border border-[#E6DFD5] rounded-2xl p-6 space-y-3">
