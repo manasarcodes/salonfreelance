@@ -498,6 +498,47 @@ async def update_booking_status(
     if old_status == new_status:
         return appt, False
 
+    if new_status in ("pending", "confirmed") and old_status not in ("pending", "confirmed"):
+        start_utc = ensure_utc(appt.start_at)
+        if start_utc <= datetime.now(timezone.utc):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="A past appointment cannot be reactivated",
+            )
+
+        service_ids = [item.service_id for item in appt.extra_services] or [appt.service_id]
+        eligible_staff = await get_eligible_staff_for_services(
+            db, service_ids, staff_id=appt.staff_id
+        )
+        if not eligible_staff:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="The assigned stylist is no longer available for this appointment",
+            )
+
+        async with _get_staff_lock(appt.staff_id):
+            ok, reason = await _lock_staff_and_verify(
+                db,
+                staff_id=appt.staff_id,
+                start_utc=start_utc,
+                end_utc=ensure_utc(appt.end_at),
+                exclude_appointment_id=appt.id,
+            )
+            if not ok:
+                raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=reason)
+
+            appt.status = new_status
+            db.add(
+                BookingAuditLog(
+                    appointment_id=appt.id,
+                    changed_by_user_id=acting_user.id,
+                    old_status=old_status,
+                    new_status=new_status,
+                )
+            )
+            await db.commit()
+            return await get_appointment_loaded(db, appt.id), False
+
     appt.status = new_status
     db.add(
         BookingAuditLog(

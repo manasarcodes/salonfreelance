@@ -230,6 +230,27 @@ export function AdminDashboardPage() {
     }
   }, [user]);
 
+  useEffect(() => {
+    if (!user || (user.role !== "admin" && user.role !== "staff")) return;
+    let active = true;
+    const intervalId = window.setInterval(() => {
+      api
+        .getAdminAppointments("all")
+        .then((nextAppointments) => {
+          if (active) setAppointments(nextAppointments);
+        })
+        .catch((err: unknown) => {
+          if (active) {
+            setErrorMsg(err instanceof Error ? err.message : "Could not refresh appointments");
+          }
+        });
+    }, 15000);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+    };
+  }, [user]);
+
   const linkedStaffProfile = useMemo(() => {
     if (!user) return null;
     return staff.find((s) => s.user_id === user.id) || null;

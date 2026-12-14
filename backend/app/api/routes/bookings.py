@@ -8,7 +8,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.config import get_settings
 from app.core.database import get_db
-from app.core.security import get_current_user, get_optional_user
+from app.core.security import get_current_user, get_optional_user, require_roles
 from app.models.salon import Appointment, AppointmentService, Customer, Payment, User
 from app.schemas.salon import (
     BookingCreate,
@@ -35,6 +35,7 @@ from app.services.notifications import (
 router = APIRouter(prefix="/api", tags=["Bookings & Payments"])
 
 
+@router.post("/appointments/book", response_model=BookingOut, status_code=status.HTTP_201_CREATED)
 @router.post("/bookings", response_model=BookingOut, status_code=status.HTTP_201_CREATED)
 async def create_booking(
     payload: BookingCreate,
@@ -45,6 +46,33 @@ async def create_booking(
     appt = await create_booking_atomic(db, payload, current_user=current_user)
     background_tasks.add_task(log_and_dispatch_confirmation, appt.id)
     return serialize_booking(appt)
+
+
+@router.get("/appointments", response_model=list[BookingOut])
+async def list_appointments(
+    status_filter: str | None = None,
+    staff_id: int | None = None,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_roles("staff", "admin")),
+):
+    query = (
+        select(Appointment)
+        .options(
+            selectinload(Appointment.customer).selectinload(Customer.user),
+            selectinload(Appointment.staff),
+            selectinload(Appointment.service),
+            selectinload(Appointment.extra_services).selectinload(AppointmentService.service),
+            selectinload(Appointment.payments),
+        )
+        .order_by(Appointment.start_at.desc())
+    )
+    if status_filter and status_filter != "all":
+        query = query.where(Appointment.status == status_filter)
+    if staff_id is not None:
+        query = query.where(Appointment.staff_id == staff_id)
+
+    result = await db.execute(query)
+    return [serialize_booking(appointment) for appointment in result.scalars().all()]
 
 
 @router.get("/bookings/me", response_model=list[BookingOut])
@@ -109,6 +137,7 @@ async def download_booking_ics(appointment_id: int, db: AsyncSession = Depends(g
     )
 
 
+@router.patch("/appointments/{appointment_id}/reschedule", response_model=BookingOut)
 @router.patch("/bookings/{appointment_id}/reschedule", response_model=BookingOut)
 async def reschedule_booking(
     appointment_id: int,
@@ -121,6 +150,21 @@ async def reschedule_booking(
         appointment_id=appointment_id,
         new_start_at=payload.start_at,
         new_staff_id=payload.staff_id,
+        acting_user=current_user,
+    )
+    return serialize_booking(appt)
+
+
+@router.patch("/appointments/{appointment_id}/cancel", response_model=BookingOut)
+async def cancel_appointment(
+    appointment_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    appt, _ = await update_booking_status(
+        db=db,
+        appointment_id=appointment_id,
+        new_status="cancelled",
         acting_user=current_user,
     )
     return serialize_booking(appt)

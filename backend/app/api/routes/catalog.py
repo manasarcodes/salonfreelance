@@ -106,15 +106,23 @@ async def list_staff(
     return out
 
 
+@router.get("/appointments/available-slots", response_model=list[AvailableSlot])
 @router.get("/availability/slots", response_model=list[AvailableSlot])
 async def get_available_slots(
     date_str: date = Query(..., alias="date"),
     service_ids: str = Query(..., description="Comma-separated service IDs"),
     staff_id: int | None = None,
+    include_unavailable: bool = False,
     db: AsyncSession = Depends(get_db),
 ):
     parsed_ids = _parse_service_ids(service_ids)
-    return await compute_available_slots(db, target_date=date_str, service_ids=parsed_ids, staff_id=staff_id)
+    return await compute_available_slots(
+        db,
+        target_date=date_str,
+        service_ids=parsed_ids,
+        staff_id=staff_id,
+        include_unavailable=include_unavailable,
+    )
 
 
 @router.get("/availability/calendar", response_model=list[DayAvailabilitySummary])

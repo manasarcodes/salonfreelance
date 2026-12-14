@@ -87,13 +87,19 @@ export function createSalonApiClient(config: ApiClientConfig) {
       if (gender && gender !== "all") params.set("gender", gender);
       return request<StaffMember[]>(`/api/staff?${params.toString()}`);
     },
-    getAvailableSlots: (date: string, serviceIds: number[], staffId: number | null) => {
+    getAvailableSlots: (
+      date: string,
+      serviceIds: number[],
+      staffId: number | null,
+      includeUnavailable = false
+    ) => {
       const params = new URLSearchParams({
         date,
         service_ids: serviceIds.join(","),
+        include_unavailable: String(includeUnavailable),
       });
       if (staffId !== null) params.set("staff_id", String(staffId));
-      return request<AvailableSlot[]>(`/api/availability/slots?${params.toString()}`);
+      return request<AvailableSlot[]>(`/api/appointments/available-slots?${params.toString()}`);
     },
     getCalendarAvailability: (
       year: number,
@@ -138,7 +144,7 @@ export function createSalonApiClient(config: ApiClientConfig) {
       marketing_consent: boolean;
       gift_card_code: string | null;
       pay_now: boolean;
-    }) => request<Booking>("/api/bookings", { method: "POST", body: JSON.stringify(payload) }),
+    }) => request<Booking>("/api/appointments/book", { method: "POST", body: JSON.stringify(payload) }),
     verifyPayment: (appointmentId: number, providerReference: string) =>
       request<PaymentInfo>("/api/payments/verify", {
         method: "POST",
@@ -148,10 +154,12 @@ export function createSalonApiClient(config: ApiClientConfig) {
     getBookingByRef: (ref: string) => request<Booking>(`/api/bookings/ref/${encodeURIComponent(ref)}`),
     getIcsUrl: (appointmentId: number) => `${baseUrl}/api/bookings/${appointmentId}/ics`,
     rescheduleBooking: (id: number, start_at: string, staff_id?: number | null) =>
-      request<Booking>(`/api/bookings/${id}/reschedule`, {
+      request<Booking>(`/api/appointments/${id}/reschedule`, {
         method: "PATCH",
         body: JSON.stringify({ start_at, staff_id: staff_id ?? null }),
       }),
+    cancelBooking: (id: number) =>
+      request<Booking>(`/api/appointments/${id}/cancel`, { method: "PATCH" }),
     updateBookingStatus: (id: number, status: Booking["status"]) =>
       request<Booking>(`/api/bookings/${id}/status`, {
         method: "PATCH",

@@ -175,6 +175,8 @@ class AvailableSlot(BaseModel):
     staff_id: int
     staff_name: str
     label: str
+    available: bool = True
+    status: Literal["available", "booked", "unavailable"] = "available"
 
 
 class DayAvailabilitySummary(BaseModel):

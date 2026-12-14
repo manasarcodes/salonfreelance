@@ -80,6 +80,12 @@ async def is_staff_available_for_window(
     if start_utc < shift_start or end_utc > shift_end:
         return False, "Selected time is outside stylist working hours"
 
+    setting_res = await db.execute(select(SalonSetting).limit(1))
+    setting = setting_res.scalar_one_or_none()
+    step_minutes = max(1, setting.slot_interval_minutes if setting else 30)
+    if (start_utc - shift_start).total_seconds() % (step_minutes * 60) != 0:
+        return False, "Selected time does not match an available appointment slot"
+
     break_res = await db.execute(
         select(StaffBreak).where(
             and_(
@@ -116,6 +122,7 @@ async def compute_available_slots(
     service_ids: list[int],
     staff_id: int | None = None,
     ignore_past: bool = True,
+    include_unavailable: bool = False,
 ) -> list[AvailableSlot]:
     if not service_ids:
         return []
@@ -133,7 +140,7 @@ async def compute_available_slots(
 
     setting_res = await db.execute(select(SalonSetting).limit(1))
     setting = setting_res.scalar_one_or_none()
-    step_minutes = setting.slot_interval_minutes if setting else 30
+    step_minutes = max(1, setting.slot_interval_minutes if setting else 30)
 
     eligible_staff = await get_eligible_staff_for_services(db, service_ids, staff_id=staff_id)
     if not eligible_staff:
@@ -169,9 +176,13 @@ async def compute_available_slots(
             )
         )
     )
-    appts_by_staff: dict[int, list[tuple[datetime, datetime]]] = {sid: [] for sid in staff_ids}
+    appointments_by_staff: dict[int, list[tuple[datetime, datetime]]] = {
+        sid: [] for sid in staff_ids
+    }
     for ap in appts_res.scalars().all():
-        appts_by_staff[ap.staff_id].append((ensure_utc(ap.start_at), ensure_utc(ap.end_at)))
+        appointments_by_staff[ap.staff_id].append(
+            (ensure_utc(ap.start_at), ensure_utc(ap.end_at))
+        )
 
     slots_by_start: dict[datetime, AvailableSlot] = {}
     duration_delta = timedelta(minutes=total_duration)
@@ -184,7 +195,8 @@ async def compute_available_slots(
 
         shift_start = local_dt_to_utc(target_date, hour_for_day.start_time)
         shift_end = local_dt_to_utc(target_date, hour_for_day.end_time)
-        busy_windows = breaks_by_staff[member.id] + appts_by_staff[member.id]
+        staff_breaks = breaks_by_staff[member.id]
+        staff_appointments = appointments_by_staff[member.id]
 
         cursor = shift_start
         while cursor + duration_delta <= shift_end:
@@ -193,22 +205,41 @@ async def compute_available_slots(
                 cursor += step_delta
                 continue
 
-            has_conflict = any(
-                b_start < slot_end and b_end > cursor for b_start, b_end in busy_windows
+            has_appointment_conflict = any(
+                a_start < slot_end and a_end > cursor for a_start, a_end in staff_appointments
             )
-            if not has_conflict:
-                if cursor not in slots_by_start:
-                    local_start = utc_to_local(cursor)
-                    slots_by_start[cursor] = AvailableSlot(
-                        start_at=local_start,
-                        end_at=utc_to_local(slot_end),
-                        staff_id=member.id,
-                        staff_name=member.name,
-                        label=local_start.strftime("%I:%M %p").lstrip("0"),
-                    )
+            has_break_conflict = any(
+                b_start < slot_end and b_end > cursor for b_start, b_end in staff_breaks
+            )
+            is_available = not has_appointment_conflict and not has_break_conflict
+            if is_available or include_unavailable:
+                local_start = utc_to_local(cursor)
+                candidate = AvailableSlot(
+                    start_at=local_start,
+                    end_at=utc_to_local(slot_end),
+                    staff_id=member.id,
+                    staff_name=member.name,
+                    label=local_start.strftime("%I:%M %p").lstrip("0"),
+                    available=is_available,
+                    status=(
+                        "available"
+                        if is_available
+                        else "booked"
+                        if has_appointment_conflict
+                        else "unavailable"
+                    ),
+                )
+                previous = slots_by_start.get(cursor)
+                priority = {"unavailable": 0, "booked": 1, "available": 2}
+                if previous is None or priority[candidate.status] > priority[previous.status]:
+                    slots_by_start[cursor] = candidate
             cursor += step_delta
 
-    return [slots_by_start[k] for k in sorted(slots_by_start.keys())]
+    return [
+        slots_by_start[k]
+        for k in sorted(slots_by_start)
+        if include_unavailable or slots_by_start[k].available
+    ]
 
 
 async def compute_month_availability(

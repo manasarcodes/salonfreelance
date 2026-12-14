@@ -71,6 +71,8 @@ export interface AvailableSlot {
   staff_id: number;
   staff_name: string;
   label: string;
+  available: boolean;
+  status: "available" | "booked" | "unavailable";
 }
 
 export interface DayAvailabilitySummary {

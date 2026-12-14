@@ -234,15 +234,34 @@ export function BookingPage() {
       .finally(() => setCalendarLoading(false));
   }, [step, calendarMonth, selectedServiceIds, selectedStaffId]);
 
-  // Fetch real-time time slots when date changes
+  // Keep the selected date synchronized with bookings made by other customers.
   useEffect(() => {
     if (!selectedDate || selectedServiceIds.length === 0) return;
-    setSlotsLoading(true);
     setSelectedSlot(null);
-    api
-      .getAvailableSlots(selectedDate, selectedServiceIds, selectedStaffId)
-      .then(setSlots)
-      .finally(() => setSlotsLoading(false));
+    let active = true;
+    const refreshSlots = async (showLoading: boolean) => {
+      if (showLoading) setSlotsLoading(true);
+      try {
+        const nextSlots = await api.getAvailableSlots(
+          selectedDate,
+          selectedServiceIds,
+          selectedStaffId,
+          true
+        );
+        if (active) setSlots(nextSlots);
+      } catch {
+        if (active) setError("Could not refresh availability. Please try again.");
+      } finally {
+        if (active && showLoading) setSlotsLoading(false);
+      }
+    };
+
+    void refreshSlots(true);
+    const intervalId = window.setInterval(() => void refreshSlots(false), 15000);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+    };
   }, [selectedDate, selectedServiceIds, selectedStaffId]);
 
   const selectExperience = (exp: "women" | "men") => {
@@ -313,10 +332,38 @@ export function BookingPage() {
         pay_now: payNow,
       });
 
+      setSelectedSlot(null);
       setConfirmedBooking(booking);
       setStep(7);
+      try {
+        const [nextSlots, nextDays] = await Promise.all([
+          api.getAvailableSlots(selectedDate, selectedServiceIds, selectedStaffId, true),
+          api.getCalendarAvailability(
+            calendarMonth.year,
+            calendarMonth.month,
+            selectedServiceIds,
+            selectedStaffId
+          ),
+        ]);
+        setSlots(nextSlots);
+        setCalendarDays(nextDays);
+      } catch {
+        setError("Your booking is confirmed, but availability could not refresh. Please reload it.");
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not complete reservation");
+      const message = err instanceof Error ? err.message : "Could not complete reservation";
+      if (message.toLowerCase().includes("conflict")) {
+        setError("This slot was just booked. Please choose another time");
+        try {
+          setSlots(
+            await api.getAvailableSlots(selectedDate, selectedServiceIds, selectedStaffId, true)
+          );
+        } catch {
+          setError("This slot was just booked. Please choose another time");
+        }
+      } else {
+        setError(message);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -948,16 +995,27 @@ export function BookingPage() {
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                   {slots.map((slot) => {
                     const active = selectedSlot?.start_at === slot.start_at;
+                    const unavailable = !slot.available;
                     return (
                       <button
                         key={slot.start_at}
                         type="button"
-                        onClick={() => setSelectedSlot(slot)}
-                        className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
+                        disabled={unavailable}
+                        onClick={() => {
+                          setError("");
+                          setSelectedSlot(slot);
+                        }}
+                        className={`p-3.5 rounded-2xl border text-left transition-all ${
+                          unavailable ? "opacity-55 cursor-not-allowed" : "cursor-pointer"
+                        } ${
                           active
                             ? isMenMode
                               ? "bg-[#C6A77B] text-[#252321] border-[#C6A77B]"
                               : "bg-[#252321] text-[#F3EDE4] border-[#252321]"
+                            : unavailable
+                            ? isMenMode
+                              ? "bg-[#252321]/30 border-[#F3EDE4]/10"
+                              : "bg-[#E8E2DA] border-[#3D302C]/10"
                             : isMenMode
                             ? "bg-[#252321]/60 border-[#F3EDE4]/15 hover:border-[#C6A77B]"
                             : "bg-white border-[#3D302C]/12 hover:border-[#C6A77B]"
@@ -969,7 +1027,11 @@ export function BookingPage() {
                             active ? "opacity-85" : "opacity-65"
                           }`}
                         >
-                          with {slot.staff_name.split(" ")[0]}
+                            {unavailable
+                              ? slot.status === "booked"
+                                ? "Booked"
+                                : "Unavailable"
+                              : `with ${slot.staff_name.split(" ")[0]}`}
                         </p>
                       </button>
                     );

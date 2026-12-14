@@ -28,7 +28,7 @@ from app.services.availability import SALON_TZ, local_dt_to_utc
 
 
 @pytest.fixture
-async def test_client(tmp_path):
+async def test_client(tmp_path, monkeypatch):
     db_file = tmp_path / "test_salon.db"
     test_engine = create_async_engine(
         f"sqlite+aiosqlite:///{db_file}",
@@ -44,6 +44,17 @@ async def test_client(tmp_path):
             yield session
 
     app.dependency_overrides[get_db] = override_get_db
+    async def skip_confirmation_dispatch(_appointment_id: int):
+        return None
+
+    monkeypatch.setattr(
+        "app.api.routes.bookings.log_and_dispatch_confirmation",
+        skip_confirmation_dispatch,
+    )
+    monkeypatch.setattr(
+        "app.api.routes.bookings.log_and_dispatch_review_request",
+        skip_confirmation_dispatch,
+    )
 
     # Seed deterministic test fixtures
     async with TestSession() as db:
@@ -88,11 +99,20 @@ async def test_client(tmp_path):
             duration_minutes=75,
             active=True,
         )
-        db.add_all([svc_hair, svc_skin])
+        svc_men = Service(
+            name="Men's Grooming",
+            category="Hair Services",
+            gender="men",
+            description="Cut and grooming",
+            price=Decimal("599.00"),
+            duration_minutes=45,
+            active=True,
+        )
+        db.add_all([svc_hair, svc_skin, svc_men])
         await db.flush()
 
-        st1 = Staff(name="Ananya", specialty="Hair", active=True)
-        st2 = Staff(name="Kabir", specialty="Hair & Makeup", active=True)
+        st1 = Staff(name="Ananya", specialty="Hair", gender="female", active=True)
+        st2 = Staff(name="Kabir", specialty="Hair & Makeup", gender="male", active=True)
         db.add_all([st1, st2])
         await db.flush()
 
@@ -101,6 +121,7 @@ async def test_client(tmp_path):
                 StaffService(staff_id=st1.id, service_id=svc_hair.id),
                 StaffService(staff_id=st2.id, service_id=svc_hair.id),
                 StaffService(staff_id=st1.id, service_id=svc_skin.id),
+                StaffService(staff_id=st2.id, service_id=svc_men.id),
             ]
         )
 
@@ -271,6 +292,153 @@ async def test_any_available_assigns_second_stylist_and_respects_breaks_and_clos
     avail = await test_client.get(f"/api/availability/slots?date={sunday.isoformat()}&service_ids=1&staff_id=1")
     assert avail.status_code == 200
     assert avail.json() == []
+
+
+async def test_booking_availability_updates_and_cancellation_releases_slot(test_client: AsyncClient):
+    target_day = _next_open_day()
+    slot_start = datetime.combine(target_day, time(11, 0), tzinfo=SALON_TZ).isoformat()
+    availability_url = (
+        f"/api/appointments/available-slots?date={target_day.isoformat()}&service_ids=1"
+        "&staff_id=1&include_unavailable=true"
+    )
+    initial = await test_client.get(availability_url)
+    assert initial.status_code == 200
+    assert next(slot for slot in initial.json() if slot["label"] == "11:00 AM")["status"] == "available"
+
+    booking = await test_client.post(
+        "/api/appointments/book",
+        json={
+            "service_ids": [1],
+            "staff_id": 1,
+            "start_at": slot_start,
+            "customer_name": "Availability Guest",
+            "customer_phone": "+919800000099",
+            "customer_email": "availability@example.com",
+        },
+    )
+    assert booking.status_code == 201
+    booked = await test_client.get(availability_url)
+    booked_slot = next(slot for slot in booked.json() if slot["label"] == "11:00 AM")
+    assert booked_slot["available"] is False
+    assert booked_slot["status"] == "booked"
+
+    login = await test_client.post(
+        "/api/auth/login",
+        json={"email": "admin@test.salon", "password": "AdminPass!1"},
+    )
+    cancelled = await test_client.patch(
+        f"/api/appointments/{booking.json()['id']}/cancel",
+        headers={"Authorization": f"Bearer {login.json()['access_token']}"},
+    )
+    assert cancelled.status_code == 200
+    released = await test_client.get(availability_url)
+    released_slot = next(slot for slot in released.json() if slot["label"] == "11:00 AM")
+    assert released_slot["available"] is True
+    assert released_slot["status"] == "available"
+
+
+async def test_reschedule_releases_old_slot_and_reserves_new_slot(test_client: AsyncClient):
+    target_day = _next_open_day()
+    booking = await test_client.post(
+        "/api/appointments/book",
+        json={
+            "service_ids": [1],
+            "staff_id": 1,
+            "start_at": datetime.combine(target_day, time(11, 0), tzinfo=SALON_TZ).isoformat(),
+            "customer_name": "Reschedule Guest",
+            "customer_phone": "+919800000098",
+            "customer_email": "reschedule@example.com",
+        },
+    )
+    assert booking.status_code == 201
+
+    login = await test_client.post(
+        "/api/auth/login",
+        json={"email": "admin@test.salon", "password": "AdminPass!1"},
+    )
+    moved = await test_client.patch(
+        f"/api/appointments/{booking.json()['id']}/reschedule",
+        headers={"Authorization": f"Bearer {login.json()['access_token']}"},
+        json={
+            "start_at": datetime.combine(target_day, time(15, 0), tzinfo=SALON_TZ).isoformat(),
+            "staff_id": 1,
+        },
+    )
+    assert moved.status_code == 200
+
+    slots = await test_client.get(
+        f"/api/appointments/available-slots?date={target_day.isoformat()}&service_ids=1"
+        "&staff_id=1&include_unavailable=true"
+    )
+    by_label = {slot["label"]: slot for slot in slots.json()}
+    assert by_label["11:00 AM"]["status"] == "available"
+    assert by_label["3:00 PM"]["status"] == "booked"
+
+
+async def test_mens_and_womens_services_share_booking_availability(test_client: AsyncClient):
+    target_day = _next_open_day()
+    start_at = datetime.combine(target_day, time(11, 0), tzinfo=SALON_TZ).isoformat()
+
+    women_booking, men_booking = await asyncio.gather(
+        test_client.post(
+            "/api/appointments/book",
+            json={
+                "service_ids": [1],
+                "staff_id": 1,
+                "start_at": start_at,
+                "customer_name": "Women's Flow Guest",
+                "customer_phone": "+919800000097",
+                "customer_email": "women-flow@example.com",
+            },
+        ),
+        test_client.post(
+            "/api/appointments/book",
+            json={
+                "service_ids": [3],
+                "staff_id": 2,
+                "start_at": start_at,
+                "customer_name": "Men's Flow Guest",
+                "customer_phone": "+919800000096",
+                "customer_email": "men-flow@example.com",
+            },
+        ),
+    )
+    assert women_booking.status_code == 201
+    assert men_booking.status_code == 201
+    assert women_booking.json()["staff_id"] == 1
+    assert men_booking.json()["staff_id"] == 2
+
+
+async def test_admin_appointments_reflect_booking_that_blocks_customer_slot(test_client: AsyncClient):
+    target_day = _next_open_day()
+    booking = await test_client.post(
+        "/api/appointments/book",
+        json={
+            "service_ids": [1],
+            "staff_id": 1,
+            "start_at": datetime.combine(target_day, time(11, 0), tzinfo=SALON_TZ).isoformat(),
+            "customer_name": "Calendar Guest",
+            "customer_phone": "+919800000095",
+            "customer_email": "calendar@example.com",
+        },
+    )
+    assert booking.status_code == 201
+    login = await test_client.post(
+        "/api/auth/login",
+        json={"email": "admin@test.salon", "password": "AdminPass!1"},
+    )
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    admin_appointments = await test_client.get("/api/admin/appointments", headers=headers)
+    assert admin_appointments.status_code == 200
+    admin_booking = next(item for item in admin_appointments.json() if item["id"] == booking.json()["id"])
+    assert admin_booking["status"] == "confirmed"
+
+    customer_slots = await test_client.get(
+        f"/api/appointments/available-slots?date={target_day.isoformat()}&service_ids=1"
+        "&staff_id=1&include_unavailable=true"
+    )
+    assert next(slot for slot in customer_slots.json() if slot["label"] == "11:00 AM")["status"] == "booked"
 
 
 async def test_rbac_loyalty_and_webhook_verification(test_client: AsyncClient):
