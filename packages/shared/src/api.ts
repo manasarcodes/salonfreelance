@@ -18,28 +18,12 @@ import type {
   StaffBreak,
   StaffMember,
   User,
-  VideoGalleryItem,
-  VideoGalleryPage,
 } from "./types";
 
 export interface ApiClientConfig {
   baseUrl?: string;
   getToken: () => string | null | Promise<string | null>;
 }
-
-type VideoGalleryUploadFields = {
-  title: string;
-  description: string;
-  category: string;
-  source_type: "upload" | "youtube" | "instagram";
-  video_url: string;
-  status: "published" | "draft";
-  featured: boolean;
-  display_order: number;
-  duration_seconds: number | null;
-  video_file?: File | null;
-  thumbnail_file?: File | null;
-};
 
 export function createSalonApiClient(config: ApiClientConfig) {
   const baseUrl = (config.baseUrl || "").replace(/\/$/, "");
@@ -74,58 +58,6 @@ export function createSalonApiClient(config: ApiClientConfig) {
     }
     return response.json() as Promise<T>;
   }
-
-  const uploadVideoGallery = (
-    fields: VideoGalleryUploadFields,
-    onProgress: (progress: number) => void,
-    videoId?: number
-  ) =>
-    new Promise<VideoGalleryItem>((resolve, reject) => {
-      const formData = new FormData();
-      formData.append("title", fields.title);
-      formData.append("description", fields.description);
-      formData.append("category", fields.category);
-      formData.append("source_type", fields.source_type);
-      formData.append("video_url", fields.video_url);
-      formData.append("status", fields.status);
-      formData.append("featured", String(fields.featured));
-      formData.append("display_order", String(fields.display_order));
-      if (fields.duration_seconds !== null) {
-        formData.append("duration_seconds", String(fields.duration_seconds));
-      }
-      if (fields.video_file) formData.append("video_file", fields.video_file);
-      if (fields.thumbnail_file) formData.append("thumbnail_file", fields.thumbnail_file);
-
-      const xhr = new XMLHttpRequest();
-      xhr.open(videoId ? "PATCH" : "POST", `${baseUrl}/api/admin/videos${videoId ? `/${videoId}` : ""}`);
-      Promise.resolve(config.getToken()).then((token) => {
-        if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
-        xhr.upload.onprogress = (event) => {
-          if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
-        };
-        xhr.onerror = () => reject(new Error("Video upload failed. Check your connection and try again."));
-        xhr.onload = () => {
-          if (xhr.status >= 200 && xhr.status < 300) {
-            try {
-              resolve(JSON.parse(xhr.responseText) as VideoGalleryItem);
-            } catch {
-              reject(new Error("The server returned an invalid video response."));
-            }
-            return;
-          }
-          let message = `Request failed (${xhr.status})`;
-          try {
-            const error = JSON.parse(xhr.responseText);
-            if (typeof error.detail === "string") message = error.detail;
-            else if (Array.isArray(error.detail) && error.detail[0]?.msg) message = error.detail[0].msg;
-          } catch {
-            // Keep the HTTP status message when the server response is not JSON.
-          }
-          reject(new Error(message));
-        };
-        xhr.send(formData);
-      }).catch(reject);
-    });
 
   return {
     baseUrl,
@@ -183,22 +115,6 @@ export function createSalonApiClient(config: ApiClientConfig) {
       if (category && category !== "All") params.set("category", category);
       return request<Review[]>(`/api/reviews?${params.toString()}`);
     },
-    getPublicVideos: (category?: string, offset = 0, limit = 12) => {
-      const params = new URLSearchParams({ offset: String(offset), limit: String(limit) });
-      if (category && category !== "All Videos") params.set("category", category);
-      return request<VideoGalleryPage>(`/api/videos?${params.toString()}`);
-    },
-    getAdminVideos: () => request<VideoGalleryItem[]>("/api/admin/videos"),
-    uploadVideoGalleryItem: (fields: VideoGalleryUploadFields, onProgress: (progress: number) => void) =>
-      uploadVideoGallery(fields, onProgress),
-    updateVideoGalleryItem: (
-      id: number,
-      fields: VideoGalleryUploadFields,
-      onProgress: (progress: number) => void
-    ) => uploadVideoGallery(fields, onProgress, id),
-    deleteVideoGalleryItem: (id: number) =>
-      request<void>(`/api/admin/videos/${id}`, { method: "DELETE" }),
-    resolveMediaUrl: (path: string) => (path.startsWith("/") ? `${baseUrl}${path}` : path),
 
     // Consultation Quiz
     submitQuiz: (payload: ConsultationQuizPayload) =>

@@ -14,7 +14,6 @@ import {
   Sparkles,
   Star,
 } from "lucide-react";
-import { VideoGallery } from "../components/VideoGallery";
 import { SALON_THEME, formatCurrency } from "../config/theme";
 import { useLanguage } from "../context/LanguageContext";
 import {
@@ -144,7 +143,6 @@ export function HomePage() {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [hoveredSide, setHoveredSide] = useState<"women" | "men" | null>(null);
   const [galleryCategory, setGalleryCategory] = useState("All");
-  const [galleryTab, setGalleryTab] = useState<"photos" | "videos">("photos");
   const [showBeforeIds, setShowBeforeIds] = useState<Record<number, boolean>>({});
 
   useEffect(() => {
@@ -659,49 +657,24 @@ export function HomePage() {
               </h2>
             </div>
 
-            <div role="tablist" aria-label="Gallery display" className="flex gap-2 rounded-full border border-[#C6A77B]/20 bg-[#252321]/50 p-1.5">
-              {[
-                { id: "photos", label: "Photo Gallery" },
-                { id: "videos", label: "Video Gallery" },
-              ].map((item) => (
+            <div className="flex flex-wrap gap-2">
+              {GALLERY_CATEGORIES.map((cat) => (
                 <button
-                  key={item.id}
+                  key={cat}
                   type="button"
-                  role="tab"
-                  aria-selected={galleryTab === item.id}
-                  onClick={() => setGalleryTab(item.id as "photos" | "videos")}
-                  className={`px-5 py-2.5 rounded-full text-[10px] sm:text-xs uppercase tracking-[0.14em] font-medium transition-colors cursor-pointer ${
-                    galleryTab === item.id
+                  onClick={() => setGalleryCategory(cat)}
+                  className={`px-4 py-2 rounded-full text-xs uppercase tracking-[0.14em] font-medium transition-colors cursor-pointer ${
+                    galleryCategory === cat
                       ? "bg-[#C6A77B] text-[#252321]"
-                      : "text-[#F3EDE4]/70 hover:text-[#F3EDE4]"
+                      : "bg-[#252321]/60 text-[#F3EDE4]/80 hover:text-[#F3EDE4]"
                   }`}
                 >
-                  {item.label}
+                  {translateCategory(cat, lang)}
                 </button>
               ))}
             </div>
           </div>
 
-          {galleryTab === "photos" && (
-            <>
-          <div className="flex flex-wrap gap-2 mb-8" role="tablist" aria-label="Photo gallery categories">
-            {GALLERY_CATEGORIES.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                role="tab"
-                aria-selected={galleryCategory === cat}
-                onClick={() => setGalleryCategory(cat)}
-                className={`px-4 py-2 rounded-full text-xs uppercase tracking-[0.14em] font-medium transition-colors cursor-pointer ${
-                  galleryCategory === cat
-                    ? "bg-[#C6A77B] text-[#252321]"
-                    : "bg-[#252321]/60 text-[#F3EDE4]/80 hover:text-[#F3EDE4]"
-                }`}
-              >
-                {translateCategory(cat, lang)}
-              </button>
-            ))}
-          </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-7">
             {galleryItems.map((item) => {
               const showingBefore = !!showBeforeIds[item.id];
@@ -749,9 +722,6 @@ export function HomePage() {
               );
             })}
           </div>
-            </>
-          )}
-          {galleryTab === "videos" && <VideoGallery />}
         </div>
       </section>
 
