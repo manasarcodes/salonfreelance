@@ -99,6 +99,8 @@ The `web` service uses the repository root (`.`) as its build root so npm can in
 - `PAYMENT_WEBHOOK_SECRET` — set a real provider webhook secret if payment webhooks are enabled; otherwise keep payment integration disabled until configured.
 - `CORS_ORIGINS` — include the production website origin if you later use a separate frontend domain or the mobile app. Same-origin web requests do not require CORS.
 
+Razorpay live checkout also requires `RAZORPAY_KEY_ID` (safe to expose to the browser), `RAZORPAY_KEY_SECRET` (server-only), and `RAZORPAY_WEBHOOK_SECRET` (server-only). Configure these before enabling PAY NOW. The backend creates orders and verifies checkout/webhook signatures; no secrets are sent to the frontend.
+
 ### Database migrations
 
 Run Alembic migrations against the hosted database before enabling live bookings. From the repository root, with the production `DATABASE_URL` available in your shell:
