@@ -198,43 +198,81 @@ MENS_SERVICES_CATALOG: list[dict] = [
 ]
 
 
-def _ensure_column(
-    sync_conn,
-    insp,
-    table: str,
-    column: str,
-    ddl_type: str,
-) -> None:
-    """Add a missing column idempotently across PostgreSQL (concurrency-safe) and SQLite."""
-    if not insp.has_table(table):
-        return
-    if sync_conn.dialect.name == "postgresql":
-        sync_conn.execute(text(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {column} {ddl_type}"))
-        return
-    cols = {c["name"] for c in insp.get_columns(table)}
-    if column not in cols:
-        sync_conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {ddl_type}"))
+REQUIRED_MIGRATED_COLUMNS: tuple[tuple[str, str, str], ...] = (
+    ("services", "gender", "VARCHAR(16) NOT NULL DEFAULT 'women'"),
+    ("staff", "gender", "VARCHAR(16) NOT NULL DEFAULT 'female'"),
+    ("payments", "razorpay_order_id", "VARCHAR(120)"),
+    ("payments", "razorpay_payment_id", "VARCHAR(120)"),
+)
 
 
-def _ensure_unisex_columns_sync(sync_conn) -> None:
+def _inspect_schema_gaps_sync(sync_conn) -> tuple[bool, list[tuple[str, str, str]], list[str]]:
+    """Return (needs_create_all, missing_columns, missing_payment_indexes) without taking DDL locks."""
     insp = inspect(sync_conn)
-    _ensure_column(sync_conn, insp, "services", "gender", "VARCHAR(16) NOT NULL DEFAULT 'women'")
-    _ensure_column(sync_conn, insp, "staff", "gender", "VARCHAR(16) NOT NULL DEFAULT 'female'")
-    _ensure_column(sync_conn, insp, "payments", "razorpay_order_id", "VARCHAR(120)")
-    _ensure_column(sync_conn, insp, "payments", "razorpay_payment_id", "VARCHAR(120)")
-    if insp.has_table("payments"):
-        sync_conn.execute(
-            text("CREATE INDEX IF NOT EXISTS ix_payments_razorpay_order_id ON payments (razorpay_order_id)")
-        )
-        sync_conn.execute(
-            text("CREATE INDEX IF NOT EXISTS ix_payments_razorpay_payment_id ON payments (razorpay_payment_id)")
-        )
+    existing_tables = set(insp.get_table_names())
+    required_tables = {t.name for t in Base.metadata.sorted_tables}
+    needs_create_all = not required_tables.issubset(existing_tables)
+
+    missing_columns: list[tuple[str, str, str]] = []
+    cols_cache: dict[str, set[str]] = {}
+    for table, column, ddl_type in REQUIRED_MIGRATED_COLUMNS:
+        if table not in existing_tables:
+            continue
+        if table not in cols_cache:
+            cols_cache[table] = {c["name"] for c in insp.get_columns(table)}
+        if column not in cols_cache[table]:
+            missing_columns.append((table, column, ddl_type))
+
+    missing_indexes: list[str] = []
+    if "payments" in existing_tables:
+        idx_names = {idx["name"] for idx in insp.get_indexes("payments")}
+        for idx_name in ("ix_payments_razorpay_order_id", "ix_payments_razorpay_payment_id"):
+            if idx_name not in idx_names:
+                missing_indexes.append(idx_name)
+
+    return needs_create_all, missing_columns, missing_indexes
 
 
-async def ensure_unisex_catalog() -> None:
+def _apply_schema_updates_sync(sync_conn) -> None:
+    needs_create_all, missing_columns, missing_indexes = _inspect_schema_gaps_sync(sync_conn)
+    if not needs_create_all and not missing_columns and not missing_indexes:
+        return
+
+    is_pg = sync_conn.dialect.name == "postgresql"
+    if is_pg:
+        sync_conn.execute(text("SET LOCAL lock_timeout = '3s'"))
+        sync_conn.execute(text("SET LOCAL statement_timeout = '8s'"))
+
+    if needs_create_all:
+        Base.metadata.create_all(sync_conn)
+        _, missing_columns, missing_indexes = _inspect_schema_gaps_sync(sync_conn)
+
+    if_not_exists = "IF NOT EXISTS " if is_pg else ""
+    for table, column, ddl_type in missing_columns:
+        sync_conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {if_not_exists}{column} {ddl_type}"))
+
+    index_col_map = {
+        "ix_payments_razorpay_order_id": "razorpay_order_id",
+        "ix_payments_razorpay_payment_id": "razorpay_payment_id",
+    }
+    for idx_name in missing_indexes:
+        col_name = index_col_map[idx_name]
+        sync_conn.execute(text(f"CREATE INDEX IF NOT EXISTS {idx_name} ON payments ({col_name})"))
+
+
+async def _ensure_schema_ready() -> None:
+    async with engine.connect() as conn:
+        needs_create_all, missing_columns, missing_indexes = await conn.run_sync(_inspect_schema_gaps_sync)
+    if not needs_create_all and not missing_columns and not missing_indexes:
+        return
+
     async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-        await conn.run_sync(_ensure_unisex_columns_sync)
+        await conn.run_sync(_apply_schema_updates_sync)
+
+
+async def ensure_unisex_catalog(ensure_schema: bool = True) -> None:
+    if ensure_schema:
+        await _ensure_schema_ready()
 
     async with AsyncSessionLocal() as db:
         has_men = (await db.execute(select(Service.id).where(Service.gender == "men").limit(1))).first() is not None
@@ -340,15 +378,13 @@ async def ensure_unisex_catalog() -> None:
 
 
 async def seed_database() -> None:
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-        await conn.run_sync(_ensure_unisex_columns_sync)
+    await _ensure_schema_ready()
 
     async with AsyncSessionLocal() as db:
         has_user = (await db.execute(select(User.id).limit(1))).first() is not None
         has_service = (await db.execute(select(Service.id).limit(1))).first() is not None
         if has_user or has_service:
-            await ensure_unisex_catalog()
+            await ensure_unisex_catalog(ensure_schema=False)
             return
 
         # 1. Salon Settings & Cancellation Policy
