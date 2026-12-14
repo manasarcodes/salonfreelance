@@ -53,9 +53,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
     setNewsletterEmail("");
   };
 
-  const portalLink = user && (user.role === "admin" || user.role === "staff") ? "/admin" : "/portal";
-  const portalLabel =
-    user && (user.role === "admin" || user.role === "staff") ? "Atelier Studio" : "Portal";
+  const portalLink = "/portal";
+  const portalLabel = "Client Portal";
 
   const isFloatingHero = isHome && !scrolled;
 
@@ -156,7 +155,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   ? "text-[#F3EDE4]/85 hover:text-[#C6A77B]"
                   : "text-[#3D302C]/80 hover:text-[#C6A77B]"
               }`}
-              title="Admin & Specialist Portal"
+              title="Admin Portal"
             >
               <ShieldCheck className="w-3.5 h-3.5 text-[#C6A77B]" />
               <span>Admin</span>
@@ -257,7 +256,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 {portalLabel}
               </Link>
               <Link to="/admin" onClick={() => setMobileMenuOpen(false)} className="py-2 text-[#C6A77B]">
-                Admin Portal
+                Admin
               </Link>
             </div>
             <div className="pt-2 border-t border-[#F3EDE4]/10 flex flex-col sm:flex-row gap-3">
@@ -392,7 +391,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <div className="border-t border-[#3D302C] py-6 px-6 lg:px-10 text-center sm:flex sm:items-center sm:justify-between max-w-[1380px] mx-auto text-xs text-[#F3EDE4]/55">
           <span>© {new Date().getFullYear()} LUMIÈRE. {SALON_THEME.tagline}</span>
           <span className="block sm:inline mt-2 sm:mt-0">
-            <Link to="/admin" className="hover:text-[#C6A77B] transition-colors">Atelier Studio</Link> · Designed Around You
+            <Link to="/admin" className="hover:text-[#C6A77B] transition-colors">Admin Portal</Link> · Designed Around You
           </span>
         </div>
       </footer>
