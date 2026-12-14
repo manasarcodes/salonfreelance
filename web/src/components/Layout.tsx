@@ -340,6 +340,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <li><Link to="/services" className="hover:text-[#C6A77B] transition-colors">Full Service Menu</Link></li>
               <li><Link to="/consultation" className="hover:text-[#C6A77B] transition-colors">Personal Consultation Quiz</Link></li>
               <li><Link to="/book" className="hover:text-[#C6A77B] transition-colors">Reserve Appointment</Link></li>
+              <li><Link to="/access" className="hover:text-[#C6A77B] transition-colors">Admin &amp; Client Access</Link></li>
               <li><Link to="/portal" className="hover:text-[#C6A77B] transition-colors">Client Portal &amp; Loyalty</Link></li>
             </ul>
           </div>
