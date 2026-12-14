@@ -20,12 +20,20 @@ export interface TranslationDictionary {
     gallery: string;
     contact: string;
     portal: string;
+    clientPortal: string;
     atelierStudio: string;
     signOut: string;
     bookAppointment: string;
     consultationQuiz: string;
     toggleMenu: string;
     bookYourExperience: string;
+    admin: string;
+    adminPortal: string;
+  };
+  language: {
+    select: string;
+    english: string;
+    kannada: string;
   };
   footer: {
     description: string;
@@ -85,6 +93,10 @@ export interface TranslationDictionary {
     book: string;
     galleryEyebrow: string;
     galleryTitle: string;
+    galleryDisplayLabel: string;
+    photoGallery: string;
+    videoGallery: string;
+    photoGalleryCategories: string;
     clientConsentVerified: string;
     viewAfter: string;
     compareBefore: string;
@@ -371,12 +383,20 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       gallery: "Gallery",
       contact: "Contact",
       portal: "Portal",
+      clientPortal: "Client Portal",
       atelierStudio: "Atelier Studio",
       signOut: "Sign out",
       bookAppointment: "Book Appointment",
       consultationQuiz: "Consultation Quiz",
       toggleMenu: "Toggle navigation menu",
       bookYourExperience: "Book Your Experience",
+      admin: "Admin",
+      adminPortal: "Admin Portal",
+    },
+    language: {
+      select: "Choose language",
+      english: "English",
+      kannada: "Kannada",
     },
     footer: {
       description:
@@ -440,6 +460,10 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       book: "Book",
       galleryEyebrow: "Real Client Results",
       galleryTitle: "Featured Transformations",
+      galleryDisplayLabel: "Gallery display",
+      photoGallery: "Photo Gallery",
+      videoGallery: "Video Gallery",
+      photoGalleryCategories: "Photo gallery categories",
       clientConsentVerified: "Client Consent Verified",
       viewAfter: "View After",
       compareBefore: "Compare Before",
@@ -776,12 +800,20 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       gallery: "ಗ್ಯಾಲರಿ",
       contact: "ಸಂಪರ್ಕ",
       portal: "ಪೋರ್ಟಲ್",
+      clientPortal: "ಗ್ರಾಹಕ ಪೋರ್ಟಲ್",
       atelierStudio: "ಅಟೆಲಿಯರ್ ಸ್ಟುಡಿಯೋ",
       signOut: "ಸೈನ್ ಔಟ್",
       bookAppointment: "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬುಕ್ ಮಾಡಿ",
       consultationQuiz: "ಸಲಹಾ ರಸಪ್ರಶ್ನೆ",
       toggleMenu: "ನ್ಯಾವಿಗೇಷನ್ ಮೆನು ತೆರೆಯಿರಿ",
       bookYourExperience: "ನಿಮ್ಮ ಅನುಭವವನ್ನು ಬುಕ್ ಮಾಡಿ",
+      admin: "ನಿರ್ವಾಹಕ",
+      adminPortal: "ನಿರ್ವಾಹಕ ಪೋರ್ಟಲ್",
+    },
+    language: {
+      select: "ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ",
+      english: "ಇಂಗ್ಲಿಷ್",
+      kannada: "ಕನ್ನಡ",
     },
     footer: {
       description:
@@ -845,6 +877,10 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       book: "ಬುಕ್ ಮಾಡಿ",
       galleryEyebrow: "ನೈಜ ಗ್ರಾಹಕರ ಫಲಿತಾಂಶಗಳು",
       galleryTitle: "ಪ್ರಮುಖ ರೂಪಾಂತರಗಳು",
+      galleryDisplayLabel: "ಗ್ಯಾಲರಿ ಪ್ರದರ್ಶನ",
+      photoGallery: "ಫೋಟೋ ಗ್ಯಾಲರಿ",
+      videoGallery: "ವೀಡಿಯೊ ಗ್ಯಾಲರಿ",
+      photoGalleryCategories: "ಫೋಟೋ ಗ್ಯಾಲರಿ ವಿಭಾಗಗಳು",
       clientConsentVerified: "ಗ್ರಾಹಕರ ಒಪ್ಪಿಗೆ ಪರಿಶೀಲಿಸಲಾಗಿದೆ",
       viewAfter: "ನಂತರದ್ದನ್ನು ನೋಡಿ",
       compareBefore: "ಹಿಂದಿನದನ್ನು ಹೋಲಿಸಿ",

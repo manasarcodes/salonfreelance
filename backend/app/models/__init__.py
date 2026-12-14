@@ -37,3 +37,25 @@ __all__ = [
     "NotificationLog",
     "SalonSetting",
 ]
+from app.models.video_gallery import VideoGalleryItem
+
+__all__ = [
+    "User",
+    "Customer",
+    "Service",
+    "Staff",
+    "StaffService",
+    "StaffHour",
+    "StaffBreak",
+    "Appointment",
+    "AppointmentService",
+    "Payment",
+    "Review",
+    "LoyaltyPoint",
+    "GiftCard",
+    "BookingAuditLog",
+    "CancellationPolicy",
+    "NotificationLog",
+    "SalonSetting",
+    "VideoGalleryItem",
+]
