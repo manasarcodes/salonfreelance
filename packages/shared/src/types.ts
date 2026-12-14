@@ -148,6 +148,32 @@ export interface Review {
   created_at: string;
 }
 
+export type VideoSourceType = "upload" | "youtube" | "instagram";
+export type VideoStatus = "published" | "draft";
+
+export interface VideoGalleryItem {
+  id: number;
+  title: string;
+  description: string;
+  category: string;
+  source_type: VideoSourceType;
+  video_url: string;
+  thumbnail_url: string;
+  status: VideoStatus;
+  featured: boolean;
+  display_order: number;
+  duration_seconds: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface VideoGalleryPage {
+  items: VideoGalleryItem[];
+  total: number;
+  offset: number;
+  limit: number;
+}
+
 export interface LoyaltyEntry {
   id: number;
   points: number;
