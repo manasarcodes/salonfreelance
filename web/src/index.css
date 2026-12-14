@@ -16,8 +16,8 @@
   --salon-bronze: #C6A77B;
   --salon-bronze-dark: #3D302C;
 
-  --font-serif: "Playfair Display", Georgia, serif;
-  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: "Playfair Display", "Noto Serif Kannada", Georgia, serif;
+  --font-sans: "DM Sans", "Noto Sans Kannada", -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 @layer base {
@@ -35,6 +35,10 @@
   button, a, .font-ui {
     font-family: var(--font-sans);
   }
+}
+
+html[lang="kn"] [class*="tracking-"] {
+  letter-spacing: 0em !important;
 }
 
 @keyframes fadeSlideUp {

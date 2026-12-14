@@ -3,6 +3,12 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, CheckCircle2, Sparkles } from "lucide-react";
 import { formatCurrency } from "../config/theme";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
+import {
+  translateCategory,
+  translateQuizOption,
+  translateServiceName,
+} from "../i18n/translations";
 import { api } from "../lib/api";
 import type { ConsultationQuizPayload, ConsultationQuizResponse } from "../types/salon";
 
@@ -44,6 +50,7 @@ export const QUIZ_STORAGE_KEY = "salon_consultation_quiz";
 
 export function ConsultationQuizPage() {
   const { user } = useAuth();
+  const { lang, t } = useLanguage();
   const [step, setStep] = useState(1);
   const [form, setForm] = useState<ConsultationQuizPayload>({
     hair_type: "",
@@ -115,13 +122,13 @@ export function ConsultationQuizPage() {
       <div className="text-center space-y-3 mb-12">
         <span className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-[#9A7B56] font-medium">
           <Sparkles className="w-3.5 h-3.5" />
-          Bespoke Diagnostic
+          {t.quizPage.eyebrow}
         </span>
         <h1 className="font-editorial text-4xl sm:text-5xl font-medium text-[#1C1917]">
-          Beauty Consultation Quiz
+          {t.quizPage.title}
         </h1>
         <p className="text-sm sm:text-base text-[#57534E] max-w-xl mx-auto">
-          Share your hair texture, skin sensibility, and aesthetic goals. Your stylist reviews these notes prior to your arrival.
+          {t.quizPage.subtitle}
         </p>
       </div>
 
@@ -129,8 +136,8 @@ export function ConsultationQuizPage() {
       {step <= 4 && (
         <div className="mb-10">
           <div className="flex justify-between text-xs uppercase tracking-[0.14em] text-[#57534E] mb-2">
-            <span>Step {step} of 4</span>
-            <span>{Math.round((step / 4) * 100)}% Complete</span>
+            <span>{t.quizPage.stepOf.replace("{step}", String(step))}</span>
+            <span>{Math.round((step / 4) * 100)}{t.quizPage.completeSuffix}</span>
           </div>
           <div className="h-1.5 bg-[#E6DFD5] rounded-full overflow-hidden">
             <div
@@ -151,8 +158,8 @@ export function ConsultationQuizPage() {
         {step === 1 && (
           <div className="space-y-6">
             <div>
-              <h2 className="font-editorial text-2xl text-[#1C1917]">How would you describe your hair?</h2>
-              <p className="text-sm text-[#57534E] mt-1">Select the texture closest to your natural hair.</p>
+              <h2 className="font-editorial text-2xl text-[#1C1917]">{t.quizPage.step1Title}</h2>
+              <p className="text-sm text-[#57534E] mt-1">{t.quizPage.step1Sub}</p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {HAIR_TYPES.map((item) => (
@@ -166,7 +173,7 @@ export function ConsultationQuizPage() {
                       : "border-[#E6DFD5] hover:border-[#9A7B56]/60 text-[#57534E]"
                   }`}
                 >
-                  {item}
+                  {translateQuizOption(item, lang)}
                 </button>
               ))}
             </div>
@@ -176,8 +183,8 @@ export function ConsultationQuizPage() {
         {step === 2 && (
           <div className="space-y-6">
             <div>
-              <h2 className="font-editorial text-2xl text-[#1C1917]">What is your skin profile?</h2>
-              <p className="text-sm text-[#57534E] mt-1">Helps our aestheticians calibrate botanical actives.</p>
+              <h2 className="font-editorial text-2xl text-[#1C1917]">{t.quizPage.step2Title}</h2>
+              <p className="text-sm text-[#57534E] mt-1">{t.quizPage.step2Sub}</p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {SKIN_TYPES.map((item) => (
@@ -191,7 +198,7 @@ export function ConsultationQuizPage() {
                       : "border-[#E6DFD5] hover:border-[#9A7B56]/60 text-[#57534E]"
                   }`}
                 >
-                  {item}
+                  {translateQuizOption(item, lang)}
                 </button>
               ))}
             </div>
@@ -201,7 +208,7 @@ export function ConsultationQuizPage() {
         {step === 3 && (
           <div className="space-y-8">
             <div className="space-y-4">
-              <h2 className="font-editorial text-2xl text-[#1C1917]">Desired Aesthetic & Focus</h2>
+              <h2 className="font-editorial text-2xl text-[#1C1917]">{t.quizPage.step3Title}</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {DESIRED_LOOKS.map((look) => (
                   <button
@@ -214,7 +221,7 @@ export function ConsultationQuizPage() {
                         : "border-[#E6DFD5] hover:border-[#9A7B56]/60 text-[#57534E]"
                     }`}
                   >
-                    {look}
+                    {translateQuizOption(look, lang)}
                   </button>
                 ))}
               </div>
@@ -222,7 +229,7 @@ export function ConsultationQuizPage() {
 
             <div className="space-y-3">
               <p className="text-xs uppercase tracking-[0.16em] text-[#57534E] font-medium">
-                Preferred Ritual Categories
+                {t.quizPage.preferredCategories}
               </p>
               <div className="flex flex-wrap gap-2.5">
                 {CATEGORIES.map((cat) => {
@@ -238,7 +245,7 @@ export function ConsultationQuizPage() {
                           : "bg-[#FAF8F5] text-[#57534E] border-[#E6DFD5]"
                       }`}
                     >
-                      {cat}
+                      {translateCategory(cat, lang)}
                     </button>
                   );
                 })}
@@ -250,8 +257,8 @@ export function ConsultationQuizPage() {
         {step === 4 && (
           <div className="space-y-6">
             <div>
-              <h2 className="font-editorial text-2xl text-[#1C1917]">Key Concerns & Stylist Notes</h2>
-              <p className="text-sm text-[#57534E] mt-1">Select any sensitivities, priorities, or upcoming occasions.</p>
+              <h2 className="font-editorial text-2xl text-[#1C1917]">{t.quizPage.step4Title}</h2>
+              <p className="text-sm text-[#57534E] mt-1">{t.quizPage.step4Sub}</p>
             </div>
             <div className="flex flex-wrap gap-2.5">
               {CONCERNS.map((c) => {
@@ -267,20 +274,20 @@ export function ConsultationQuizPage() {
                         : "bg-[#FAF8F5] text-[#57534E] border-[#E6DFD5]"
                     }`}
                   >
-                    {c}
+                    {translateQuizOption(c, lang)}
                   </button>
                 );
               })}
             </div>
             <div>
               <label className="block text-xs uppercase tracking-[0.14em] text-[#57534E] font-medium mb-2">
-                Allergies, Fragrance Preferences, or Inspiration Notes
+                {t.quizPage.notesLabel}
               </label>
               <textarea
                 rows={4}
                 value={form.notes}
                 onChange={(e) => setForm((p) => ({ ...p, notes: e.target.value }))}
-                placeholder="E.g. Sensitive to strong citrus essential oils; preparing for an evening reception..."
+                placeholder={t.quizPage.notesPlaceholder}
                 className="w-full rounded-2xl border border-[#E6DFD5] bg-[#FAF8F5] px-4 py-3 text-sm focus:outline-none focus:border-[#9A7B56]"
               />
             </div>
@@ -293,33 +300,31 @@ export function ConsultationQuizPage() {
               <CheckCircle2 className="w-6 h-6 text-[#9A7B56] shrink-0 mt-0.5" />
               <div>
                 <h2 className="font-editorial text-2xl text-[#1C1917]">
-                  Your Consultation Profile is Saved
+                  {t.quizPage.savedTitle}
                 </h2>
                 <p className="text-sm text-[#57534E] mt-1">
-                  {user
-                    ? "Saved directly to your Client Portal profile for all upcoming visits."
-                    : "Saved in your session—attach it seamlessly during Step 5 of booking."}
+                  {user ? t.quizPage.savedSubAuth : t.quizPage.savedSubGuest}
                 </p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
               <div className="p-4 rounded-2xl border border-[#E6DFD5]">
-                <p className="text-[11px] uppercase tracking-wider text-[#9A7B56]">Hair</p>
-                <p className="font-medium mt-1">{result.hair_type || "Not specified"}</p>
+                <p className="text-[11px] uppercase tracking-wider text-[#9A7B56]">{t.quizPage.hairLabel}</p>
+                <p className="font-medium mt-1">{result.hair_type ? translateQuizOption(result.hair_type, lang) : t.quizPage.notSpecified}</p>
               </div>
               <div className="p-4 rounded-2xl border border-[#E6DFD5]">
-                <p className="text-[11px] uppercase tracking-wider text-[#9A7B56]">Skin</p>
-                <p className="font-medium mt-1">{result.skin_type || "Not specified"}</p>
+                <p className="text-[11px] uppercase tracking-wider text-[#9A7B56]">{t.quizPage.skinLabel}</p>
+                <p className="font-medium mt-1">{result.skin_type ? translateQuizOption(result.skin_type, lang) : t.quizPage.notSpecified}</p>
               </div>
               <div className="p-4 rounded-2xl border border-[#E6DFD5]">
-                <p className="text-[11px] uppercase tracking-wider text-[#9A7B56]">Desired Look</p>
-                <p className="font-medium mt-1">{result.desired_look || "Tailored"}</p>
+                <p className="text-[11px] uppercase tracking-wider text-[#9A7B56]">{t.quizPage.desiredLookLabel}</p>
+                <p className="font-medium mt-1">{result.desired_look ? translateQuizOption(result.desired_look, lang) : t.quizPage.tailored}</p>
               </div>
             </div>
 
             <div className="space-y-4">
-              <h3 className="font-editorial text-2xl text-[#1C1917]">Recommended Rituals for You</h3>
+              <h3 className="font-editorial text-2xl text-[#1C1917]">{t.quizPage.recommendedTitle}</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {result.recommended_services.map((svc) => (
                   <div
@@ -328,18 +333,18 @@ export function ConsultationQuizPage() {
                   >
                     <div>
                       <span className="text-[10px] uppercase tracking-[0.16em] text-[#9A7B56] font-medium">
-                        {svc.category}
+                        {translateCategory(svc.category, lang)}
                       </span>
-                      <p className="font-editorial text-lg text-[#1C1917]">{svc.name}</p>
+                      <p className="font-editorial text-lg text-[#1C1917]">{translateServiceName(svc.name, lang)}</p>
                       <p className="text-xs text-[#57534E] mt-0.5">
-                        {formatCurrency(svc.price)} · {svc.duration_minutes} min
+                        {formatCurrency(svc.price)} · {svc.duration_minutes} {t.home.minSuffix}
                       </p>
                     </div>
                     <Link
                       to={`/book?service=${svc.id}`}
                       className="shrink-0 bg-[#1C1917] hover:bg-[#9A7B56] text-[#FAF8F5] text-[11px] uppercase tracking-[0.12em] px-4 py-2.5 rounded-full transition-colors"
                     >
-                      Book
+                      {t.home.book}
                     </Link>
                   </div>
                 ))}
@@ -351,14 +356,14 @@ export function ConsultationQuizPage() {
                 to={`/book${result.recommended_services[0] ? `?service=${result.recommended_services[0].id}` : ""}`}
                 className="inline-flex items-center gap-2 bg-[#1C1917] hover:bg-[#9A7B56] text-[#FAF8F5] text-xs font-medium uppercase tracking-[0.14em] px-7 py-3.5 rounded-full transition-colors"
               >
-                Proceed to Booking <ArrowRight className="w-4 h-4" />
+                {t.quizPage.proceedToBooking} <ArrowRight className="w-4 h-4" />
               </Link>
               <button
                 type="button"
                 onClick={() => setStep(1)}
                 className="text-xs font-medium uppercase tracking-[0.14em] px-6 py-3.5 rounded-full border border-[#E6DFD5] hover:border-[#9A7B56] cursor-pointer"
               >
-                Retake Quiz
+                {t.quizPage.retakeQuiz}
               </button>
             </div>
           </div>
@@ -373,7 +378,7 @@ export function ConsultationQuizPage() {
               onClick={() => setStep((s) => Math.max(1, s - 1))}
               className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-[#57534E] hover:text-[#1C1917] disabled:opacity-30 cursor-pointer"
             >
-              <ArrowLeft className="w-4 h-4" /> Previous
+              <ArrowLeft className="w-4 h-4" /> {t.common.previous}
             </button>
 
             {step < 4 ? (
@@ -382,7 +387,7 @@ export function ConsultationQuizPage() {
                 onClick={() => setStep((s) => s + 1)}
                 className="inline-flex items-center gap-2 bg-[#1C1917] hover:bg-[#9A7B56] text-[#FAF8F5] text-xs font-medium uppercase tracking-[0.14em] px-7 py-3.5 rounded-full transition-colors cursor-pointer"
               >
-                Continue <ArrowRight className="w-4 h-4" />
+                {t.common.continue} <ArrowRight className="w-4 h-4" />
               </button>
             ) : (
               <button
@@ -391,7 +396,7 @@ export function ConsultationQuizPage() {
                 onClick={handleSubmit}
                 className="inline-flex items-center gap-2 bg-[#9A7B56] hover:bg-[#7E6242] text-[#FAF8F5] text-xs font-medium uppercase tracking-[0.14em] px-8 py-3.5 rounded-full transition-colors disabled:opacity-50 cursor-pointer"
               >
-                {submitting ? "Personalizing..." : "Save & View Recommendations"}
+                {submitting ? t.quizPage.personalizing : t.quizPage.saveAndView}
                 <Sparkles className="w-4 h-4" />
               </button>
             )}

@@ -18,6 +18,14 @@ import {
 } from "lucide-react";
 import { formatCurrency } from "../config/theme";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
+import {
+  translateCategory,
+  translateQuizOption,
+  translateServiceDescription,
+  translateServiceName,
+  translateStaffMember,
+} from "../i18n/translations";
 import { api } from "../lib/api";
 import type {
   AvailableSlot,
@@ -46,6 +54,7 @@ const MEN_CATS = ["All", "Hair Services", "Beard & Grooming", "Skin & Facial", "
 
 export function BookingPage() {
   const { user } = useAuth();
+  const { lang, isKn, t } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [experience, setExperience] = useState<"women" | "men" | null>(() => {
@@ -359,13 +368,15 @@ export function BookingPage() {
       <div className="max-w-[1280px] mx-auto px-6 py-12 lg:py-20 animate-editorial-enter">
         <div className="text-center max-w-2xl mx-auto space-y-3 mb-12">
           <p className="text-xs uppercase tracking-[0.26em] text-[#C6A77B] font-semibold">
-            LUMIÈRE Reservation Concierge
+            {isKn ? "ಲುಮಿಯೆರ್ ಬುಕಿಂಗ್ ಕನ್ಸೀರ್ಜ್" : "LUMIÈRE Reservation Concierge"}
           </p>
           <h1 className="font-editorial text-4xl sm:text-5xl font-medium text-[#252321]">
-            Choose Your Experience
+            {isKn ? "ನಿಮ್ಮ ಅನುಭವವನ್ನು ಆರಿಸಿ" : "Choose Your Experience"}
           </h1>
           <p className="text-sm sm:text-base text-[#3D302C]/80">
-            Select your sanctuary to explore tailored services, dedicated specialists, and real-time suite availability.
+            {isKn
+              ? "ನಿರ್ದಿಷ್ಟ ಸೇವೆಗಳು, ಮೀಸಲಾದ ತಜ್ಞರು ಮತ್ತು ರಿಯಲ್-ಟೈಮ್ ಸೂಟ್ ಲಭ್ಯತೆಯನ್ನು ಅನ್ವೇಷಿಸಲು ನಿಮ್ಮ ವಿಭಾಗವನ್ನು ಆಯ್ಕೆಮಾಡಿ."
+              : "Select your sanctuary to explore tailored services, dedicated specialists, and real-time suite availability."}
           </p>
         </div>
 
@@ -386,28 +397,30 @@ export function BookingPage() {
             <div className="relative h-72 sm:h-80 overflow-hidden bg-[#E6D6D0]">
               <img
                 src="/images/hero-women.jpg"
-                alt="Women's Salon Experience"
+                alt={t.servicesPage.expWomen}
                 className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#FAF7F2] via-transparent to-[#252321]/15" />
               <span className="absolute top-5 left-5 bg-[#F3EDE4]/95 backdrop-blur-md text-[#3D302C] text-[10px] uppercase tracking-[0.2em] font-semibold px-4 py-1.5 rounded-full border border-[#C6A77B]/45">
-                For Her · Ivory Suite
+                {t.portalPage.forHerSuite}
               </span>
             </div>
 
             <div className="p-8 sm:p-10 flex-1 flex flex-col justify-between space-y-6">
               <div className="space-y-3">
                 <h2 className="font-editorial text-3xl sm:text-4xl font-medium text-[#252321]">
-                  Women&apos;s Experience
+                  {t.servicesPage.expWomen}
                 </h2>
                 <p className="text-sm sm:text-base text-[#3D302C]/80 leading-relaxed">
-                  Discover your beauty with our signature hair, skin and styling services.
+                  {isKn
+                    ? "ನಮ್ಮ ವಿಶೇಷ ಕೂದಲು, ತ್ವಚೆ ಮತ್ತು ಸ್ಟೈಲಿಂಗ್ ಸೇವೆಗಳೊಂದಿಗೆ ನಿಮ್ಮ ಸೌಂದರ್ಯವನ್ನು ಅನ್ವೇಷಿಸಿ."
+                    : "Discover your beauty with our signature hair, skin and styling services."}
                 </p>
               </div>
 
               <div>
                 <span className="inline-flex items-center justify-center gap-3 w-full sm:w-auto bg-[#252321] group-hover:bg-[#C6A77B] text-[#F3EDE4] group-hover:text-[#252321] text-xs font-semibold uppercase tracking-[0.16em] px-8 py-4 rounded-full transition-colors duration-300">
-                  Explore Women&apos;s Services
+                  {t.home.exploreWomensServices}
                   <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                 </span>
               </div>
@@ -430,28 +443,30 @@ export function BookingPage() {
             <div className="relative h-72 sm:h-80 overflow-hidden bg-[#1D1B19]">
               <img
                 src="/images/hero-men.jpg"
-                alt="Men's Grooming Experience"
+                alt={t.servicesPage.expMen}
                 className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#252321] via-transparent to-[#252321]/20" />
               <span className="absolute top-5 left-5 bg-[#252321]/90 backdrop-blur-md text-[#C6A77B] text-[10px] uppercase tracking-[0.2em] font-semibold px-4 py-1.5 rounded-full border border-[#C6A77B]/45">
-                For Him · Espresso Atelier
+                {t.portalPage.forHimAtelier}
               </span>
             </div>
 
             <div className="p-8 sm:p-10 flex-1 flex flex-col justify-between space-y-6">
               <div className="space-y-3">
                 <h2 className="font-editorial text-3xl sm:text-4xl font-medium text-[#F3EDE4]">
-                  Men&apos;s Experience
+                  {t.servicesPage.expMen}
                 </h2>
                 <p className="text-sm sm:text-base text-[#F3EDE4]/75 leading-relaxed">
-                  Precision haircuts, expert grooming and personalised care.
+                  {isKn
+                    ? "ನಿಖರ ಹೇರ್‌ಕಟ್‌ಗಳು, ಪರಿಣತ ಗ್ರೂಮಿಂಗ್ ಮತ್ತು ವೈಯಕ್ತಿಕ ಆರೈಕೆ."
+                    : "Precision haircuts, expert grooming and personalised care."}
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
                 <span className="inline-flex items-center justify-center gap-3 w-full sm:w-auto bg-[#C6A77B] group-hover:bg-[#F3EDE4] text-[#252321] text-xs font-semibold uppercase tracking-[0.16em] px-8 py-4 rounded-full transition-colors duration-300">
-                  Explore Men&apos;s Services
+                  {t.home.exploreMensServices}
                   <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                 </span>
               </div>
@@ -481,10 +496,10 @@ export function BookingPage() {
                   : "border-[#3D302C]/20 text-[#3D302C] hover:border-[#C6A77B]"
               }`}
             >
-              <ArrowLeft className="w-3 h-3" /> Change Experience
+              <ArrowLeft className="w-3 h-3" /> {isKn ? "ಅನುಭವ ಬದಲಿಸಿ" : "Change Experience"}
             </button>
             <span className="text-xs uppercase tracking-[0.22em] text-[#C6A77B] font-semibold">
-              {isMenMode ? "Men's Grooming Atelier" : "Women's Sanctuary"}
+              {isMenMode ? t.footer.mensAtelier : t.home.womenEyebrow}
             </span>
           </div>
           <h1
@@ -492,14 +507,20 @@ export function BookingPage() {
               isMenMode ? "text-[#F3EDE4]" : "text-[#252321]"
             }`}
           >
-            {isMenMode ? "Book Men's Experience" : "Reserve Your Experience"}
+            {isMenMode
+              ? isKn
+                ? "ಪುರುಷರ ಅನುಭವ ಬುಕ್ ಮಾಡಿ"
+                : "Book Men's Experience"
+              : isKn
+              ? "ನಿಮ್ಮ ಅನುಭವವನ್ನು ಕಾಯ್ದಿರಿಸಿ"
+              : "Reserve Your Experience"}
           </h1>
         </div>
 
         {/* 7-Step Stepper */}
         <div className="mb-10 overflow-x-auto pb-2">
           <div className="flex items-center justify-between min-w-[640px] gap-2">
-            {STEPS.map((label, idx) => {
+            {t.bookingPage.steps.map((label, idx) => {
               const num = idx + 1;
               const active = step === num;
               const done = step > num;
@@ -571,10 +592,18 @@ export function BookingPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h2 className="font-editorial text-2xl">
-                    1. {isMenMode ? "Select Men's Grooming Service(s)" : "Select Treatment(s)"}
+                    1. {isMenMode
+                      ? isKn
+                        ? "ಪುರುಷರ ಗ್ರೂಮಿಂಗ್ ಸೇವೆಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ"
+                        : "Select Men's Grooming Service(s)"
+                      : isKn
+                      ? "ಸೇವೆಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ"
+                      : "Select Treatment(s)"}
                   </h2>
                   <p className={`text-sm ${isMenMode ? "text-[#F3EDE4]/70" : "text-[#3D302C]/75"}`}>
-                    Choose one or combine multiple rituals in a single visit.
+                    {isKn
+                      ? "ಒಂದೇ ಭೇಟಿಯಲ್ಲಿ ಒಂದನ್ನು ಆರಿಸಿ ಅಥವಾ ಹಲವು ಸೇವೆಗಳನ್ನು ಸಂಯೋಜಿಸಿ."
+                      : "Choose one or combine multiple rituals in a single visit."}
                   </p>
                 </div>
                 {selectedServices.length > 0 && (
@@ -585,7 +614,7 @@ export function BookingPage() {
                         : "bg-[#F3EDE4] border-[#3D302C]/15 text-[#252321]"
                     }`}
                   >
-                    {selectedServices.length} selected · {totalDuration} min · {formatCurrency(totalPrice)}
+                    {selectedServices.length} {isKn ? "ಆಯ್ಕೆಯಾಗಿದೆ" : "selected"} · {totalDuration} {t.home.minSuffix} · {formatCurrency(totalPrice)}
                   </div>
                 )}
               </div>
@@ -608,7 +637,7 @@ export function BookingPage() {
                           : "bg-white border border-[#3D302C]/12 text-[#3D302C]/80 hover:border-[#C6A77B]"
                       }`}
                     >
-                      {cat}
+                      {translateCategory(cat, lang)}
                     </button>
                   ))}
                 </div>
@@ -617,7 +646,7 @@ export function BookingPage() {
                     to="/men-services"
                     className="text-xs uppercase tracking-[0.14em] text-[#C6A77B] hover:underline"
                   >
-                    View Editorial Men&apos;s Menu →
+                    {isKn ? "ಪುರುಷರ ಸಂಪೂರ್ಣ ಮೆನು ನೋಡಿ →" : "View Editorial Men's Menu →"}
                   </Link>
                 )}
               </div>
@@ -625,6 +654,8 @@ export function BookingPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {visibleServices.map((svc) => {
                   const isSelected = selectedServiceIds.includes(svc.id);
+                  const displayName = translateServiceName(svc.name, lang);
+                  const displayDesc = translateServiceDescription(svc.name, svc.description, lang);
                   return (
                     <button
                       key={svc.id}
@@ -642,23 +673,23 @@ export function BookingPage() {
                     >
                       <img
                         src={svc.image_url || (isMenMode ? "/images/men-haircut.jpg" : "/images/service-hair.jpg")}
-                        alt={svc.name}
+                        alt={displayName}
                         className="w-16 h-16 rounded-xl object-cover shrink-0"
                       />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[10px] uppercase tracking-[0.18em] text-[#C6A77B] font-semibold">
-                            {svc.category}
+                            {translateCategory(svc.category, lang)}
                           </span>
                           <span className="text-sm font-semibold">{formatCurrency(svc.price)}</span>
                         </div>
-                        <p className="font-editorial text-lg mt-0.5">{svc.name}</p>
+                        <p className="font-editorial text-lg mt-0.5">{displayName}</p>
                         <p className={`text-xs line-clamp-1 mt-0.5 ${isMenMode ? "text-[#F3EDE4]/65" : "text-[#3D302C]/70"}`}>
-                          {svc.description}
+                          {displayDesc}
                         </p>
                         <p className={`text-xs flex items-center gap-1 mt-1.5 ${isMenMode ? "text-[#F3EDE4]/70" : "text-[#3D302C]/75"}`}>
                           <Clock className="w-3 h-3 text-[#C6A77B]" />
-                          {svc.duration_minutes} min
+                          {svc.duration_minutes} {t.home.minSuffix}
                         </p>
                       </div>
                     </button>
@@ -677,7 +708,7 @@ export function BookingPage() {
                       : "bg-[#252321] hover:bg-[#C6A77B] text-[#F3EDE4] hover:text-[#252321]"
                   }`}
                 >
-                  Choose Stylist <ArrowRight className="w-4 h-4" />
+                  {isKn ? "ಸ್ಟೈಲಿಸ್ಟ್ ಆಯ್ಕೆಮಾಡಿ" : "Choose Stylist"} <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
             </div>
@@ -699,12 +730,12 @@ export function BookingPage() {
                     <Scissors className="w-4 h-4 text-[#C6A77B] shrink-0" />
                     <div>
                       <p className="text-[10px] uppercase tracking-[0.18em] text-[#C6A77B] font-semibold">
-                        Selected Service &amp; Price
+                        {isKn ? "ಆಯ್ಕೆಮಾಡಿದ ಸೇವೆ ಮತ್ತು ದರ" : "Selected Service & Price"}
                       </p>
                       <p className="font-editorial text-lg">
-                        {selectedServices.map((s) => s.name).join(" + ")} ·{" "}
+                        {selectedServices.map((s) => translateServiceName(s.name, lang)).join(" + ")} ·{" "}
                         <span className="font-sans text-sm font-semibold">
-                          {formatCurrency(totalPrice)} ({totalDuration} min)
+                          {formatCurrency(totalPrice)} ({totalDuration} {t.home.minSuffix})
                         </span>
                       </p>
                     </div>
@@ -714,23 +745,33 @@ export function BookingPage() {
                     onClick={() => setStep(1)}
                     className="text-xs uppercase tracking-[0.14em] text-[#C6A77B] hover:underline cursor-pointer"
                   >
-                    Change Service
+                    {isKn ? "ಸೇವೆ ಬದಲಿಸಿ" : "Change Service"}
                   </button>
                 </div>
               )}
 
               <div>
                 <h2 className="font-editorial text-2xl">
-                  2. {isMenMode ? "Choose Preferred Male Stylist" : "Choose Your Specialist"}
+                  2. {isMenMode
+                    ? isKn
+                      ? "ಆದ್ಯತೆಯ ಪುರುಷ ಸ್ಟೈಲಿಸ್ಟ್ ಆಯ್ಕೆಮಾಡಿ"
+                      : "Choose Preferred Male Stylist"
+                    : isKn
+                    ? "ನಿಮ್ಮ ತಜ್ಞರನ್ನು ಆಯ್ಕೆಮಾಡಿ"
+                    : "Choose Your Specialist"}
                 </h2>
                 <p className={`text-sm ${isMenMode ? "text-[#F3EDE4]/70" : "text-[#3D302C]/75"}`}>
-                  Showing {isMenMode ? "men's grooming directors" : "artists"} certified for all selected services ({eligibleStaff.length} available).
+                  {isKn
+                    ? `ಆಯ್ದ ಎಲ್ಲಾ ಸೇವೆಗಳಿಗೆ ಪ್ರಮಾಣೀಕೃತ ತಜ್ಞರನ್ನು ತೋರಿಸಲಾಗುತ್ತಿದೆ (${eligibleStaff.length} ಲಭ್ಯ).`
+                    : `Showing ${isMenMode ? "men's grooming directors" : "artists"} certified for all selected services (${eligibleStaff.length} available).`}
                 </p>
               </div>
 
               {eligibleStaff.length === 0 ? (
                 <div className="p-6 rounded-2xl bg-[#3D302C]/20 border border-[#C6A77B]/30 text-sm">
-                  No single specialist performs that exact combination together. Please go back and book them as separate sessions.
+                  {isKn
+                    ? "ಆಯ್ದ ಎಲ್ಲಾ ಸೇವೆಗಳನ್ನು ಒಟ್ಟಿಗೆ ನೀಡುವ ಒಬ್ಬರೇ ತಜ್ಞರು ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಹಿಂದಕ್ಕೆ ಹೋಗಿ ಪ್ರತ್ಯೇಕವಾಗಿ ಬುಕ್ ಮಾಡಿ."
+                    : "No single specialist performs that exact combination together. Please go back and book them as separate sessions."}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -755,14 +796,16 @@ export function BookingPage() {
                       <Sparkles className="w-6 h-6 text-[#C6A77B]" />
                     </div>
                     <div>
-                      <p className="font-editorial text-lg">Any Available Stylist</p>
+                      <p className="font-editorial text-lg">{t.bookingPage.anyAvailableStylist}</p>
                       <p className={`text-xs mt-0.5 ${isMenMode ? "text-[#F3EDE4]/65" : "text-[#3D302C]/70"}`}>
-                        Maximum slot flexibility · Paired automatically with an open specialist
+                        {t.bookingPage.anyAvailableDesc}
                       </p>
                     </div>
                   </button>
 
-                  {eligibleStaff.map((member) => (
+                  {eligibleStaff.map((member) => {
+                    const tr = translateStaffMember(member.name, member.specialty, member.bio, lang);
+                    return (
                     <button
                       key={member.id}
                       type="button"
@@ -783,15 +826,16 @@ export function BookingPage() {
                     >
                       <img
                         src={member.avatar_url || "/images/stylist-1.jpg"}
-                        alt={member.name}
+                        alt={tr.name}
                         className="w-14 h-14 rounded-full object-cover object-top border border-[#C6A77B]/40 shrink-0"
                       />
                       <div className="min-w-0">
-                        <p className="font-editorial text-lg">{member.name}</p>
-                        <p className="text-xs text-[#C6A77B] truncate">{member.specialty}</p>
+                        <p className="font-editorial text-lg">{tr.name}</p>
+                        <p className="text-xs text-[#C6A77B] truncate">{tr.specialty}</p>
                       </div>
                     </button>
-                  ))}
+                  );
+                  })}
                 </div>
               )}
 
@@ -801,7 +845,7 @@ export function BookingPage() {
                   onClick={() => setStep(1)}
                   className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] opacity-75 hover:opacity-100 cursor-pointer"
                 >
-                  <ArrowLeft className="w-4 h-4" /> Back
+                  <ArrowLeft className="w-4 h-4" /> {t.bookingPage.back}
                 </button>
                 <button
                   type="button"
@@ -813,7 +857,7 @@ export function BookingPage() {
                       : "bg-[#252321] hover:bg-[#C6A77B] text-[#F3EDE4] hover:text-[#252321]"
                   }`}
                 >
-                  Choose Date <ArrowRight className="w-4 h-4" />
+                  {isKn ? "ದಿನಾಂಕ ಆಯ್ಕೆಮಾಡಿ" : "Choose Date"} <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
             </div>
@@ -824,9 +868,9 @@ export function BookingPage() {
             <div className="space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <h2 className="font-editorial text-2xl">3. Select Appointment Date</h2>
+                  <h2 className="font-editorial text-2xl">3. {t.bookingPage.selectDateTitle}</h2>
                   <p className={`text-sm ${isMenMode ? "text-[#F3EDE4]/70" : "text-[#3D302C]/75"}`}>
-                    Closed days (Sundays) and fully booked dates are shaded out automatically.
+                    {t.bookingPage.selectDateSub}
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
@@ -855,7 +899,7 @@ export function BookingPage() {
               ) : (
                 <div>
                   <div className="grid grid-cols-7 gap-2 text-center text-[11px] uppercase tracking-[0.14em] opacity-70 mb-2">
-                    {WEEKDAYS.map((wd) => (
+                    {(isKn ? ["ಸೋಮ", "ಮಂಗಳ", "ಬುಧ", "ಗುರು", "ಶುಕ್ರ", "ಶನಿ", "ಭಾನು"] : WEEKDAYS).map((wd) => (
                       <div key={wd} className="py-2">{wd}</div>
                     ))}
                   </div>
@@ -894,7 +938,7 @@ export function BookingPage() {
                                 : "text-[#C6A77B]"
                             }`}
                           >
-                            {day.has_slots ? `${day.slot_count} slots` : "Closed"}
+                            {day.has_slots ? `${day.slot_count} ${isKn ? "ಸ್ಲಾಟ್‌ಗಳು" : "slots"}` : t.bookingPage.sundayClosed}
                           </div>
                         </button>
                       );
@@ -909,7 +953,7 @@ export function BookingPage() {
                   onClick={() => setStep(2)}
                   className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] opacity-75 hover:opacity-100 cursor-pointer"
                 >
-                  <ArrowLeft className="w-4 h-4" /> Back
+                  <ArrowLeft className="w-4 h-4" /> {t.bookingPage.back}
                 </button>
                 <button
                   type="button"
@@ -921,7 +965,7 @@ export function BookingPage() {
                       : "bg-[#252321] hover:bg-[#C6A77B] text-[#F3EDE4] hover:text-[#252321]"
                   }`}
                 >
-                  Select Time <ArrowRight className="w-4 h-4" />
+                  {t.bookingPage.selectTimeTitle} <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
             </div>
@@ -931,9 +975,11 @@ export function BookingPage() {
           {step === 4 && (
             <div className="space-y-6">
               <div>
-                <h2 className="font-editorial text-2xl">4. Select Time Slot</h2>
+                <h2 className="font-editorial text-2xl">4. {t.bookingPage.selectTimeTitle}</h2>
                 <p className={`text-sm ${isMenMode ? "text-[#F3EDE4]/70" : "text-[#3D302C]/75"}`}>
-                  Real-time availability for {selectedDate} ({totalDuration} min session).
+                  {isKn
+                    ? `${selectedDate} ದಿನಾಂಕದ ಲಭ್ಯವಿರುವ ಸಮಯ (${totalDuration} ನಿಮಿಷದ ಸೆಷನ್).`
+                    : `Real-time availability for ${selectedDate} (${totalDuration} min session).`}
                 </p>
               </div>
 
@@ -945,13 +991,13 @@ export function BookingPage() {
                 </div>
               ) : slots.length === 0 ? (
                 <div className="p-8 text-center rounded-2xl border border-current/15">
-                  <p className="font-editorial text-xl">No open slots on this date</p>
-                  <p className="text-sm opacity-75 mt-1">Please choose another day.</p>
+                  <p className="font-editorial text-xl">{t.bookingPage.noSlotsAvailable}</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                   {slots.map((slot) => {
                     const active = selectedSlot?.start_at === slot.start_at;
+                    const staffFirst = translateStaffMember(slot.staff_name, "", "", lang).firstName;
                     return (
                       <button
                         key={slot.start_at}
@@ -973,7 +1019,7 @@ export function BookingPage() {
                             active ? "opacity-85" : "opacity-65"
                           }`}
                         >
-                          with {slot.staff_name.split(" ")[0]}
+                          {isKn ? `${staffFirst} ಅವರೊಂದಿಗೆ` : `with ${staffFirst}`}
                         </p>
                       </button>
                     );
@@ -987,7 +1033,7 @@ export function BookingPage() {
                   onClick={() => setStep(3)}
                   className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] opacity-75 hover:opacity-100 cursor-pointer"
                 >
-                  <ArrowLeft className="w-4 h-4" /> Back
+                  <ArrowLeft className="w-4 h-4" /> {t.bookingPage.back}
                 </button>
                 <button
                   type="button"
@@ -999,7 +1045,7 @@ export function BookingPage() {
                       : "bg-[#252321] hover:bg-[#C6A77B] text-[#F3EDE4] hover:text-[#252321]"
                   }`}
                 >
-                  Your Details <ArrowRight className="w-4 h-4" />
+                  {t.bookingPage.yourDetailsTitle} <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
             </div>
@@ -1009,16 +1055,18 @@ export function BookingPage() {
           {step === 5 && (
             <div className="space-y-6">
               <div>
-                <h2 className="font-editorial text-2xl">5. Guest Details &amp; Preferences</h2>
+                <h2 className="font-editorial text-2xl">5. {t.bookingPage.yourDetailsTitle}</h2>
                 <p className={`text-sm ${isMenMode ? "text-[#F3EDE4]/70" : "text-[#3D302C]/75"}`}>
-                  Confirm where we should send your calendar invite and arrival notes.
+                  {isKn
+                    ? "ನಿಮ್ಮ ಕ್ಯಾಲೆಂಡರ್ ಆಹ್ವಾನ ಮತ್ತು ಆಗಮನದ ಟಿಪ್ಪಣಿಗಳನ್ನು ಎಲ್ಲಿಗೆ ಕಳುಹಿಸಬೇಕು ಎಂದು ದೃಢೀಕರಿಸಿ."
+                    : "Confirm where we should send your calendar invite and arrival notes."}
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs uppercase tracking-[0.12em] opacity-75 mb-1.5">
-                    Full Name *
+                    {t.common.fullName} *
                   </label>
                   <input
                     type="text"
@@ -1035,7 +1083,7 @@ export function BookingPage() {
                 </div>
                 <div>
                   <label className="block text-xs uppercase tracking-[0.12em] opacity-75 mb-1.5">
-                    Mobile / WhatsApp *
+                    {isKn ? "ಮೊಬೈಲ್ / ವಾಟ್ಸಾಪ್ *" : "Mobile / WhatsApp *"}
                   </label>
                   <input
                     type="tel"
@@ -1052,7 +1100,7 @@ export function BookingPage() {
                 </div>
                 <div className="sm:col-span-2">
                   <label className="block text-xs uppercase tracking-[0.12em] opacity-75 mb-1.5">
-                    Email Address *
+                    {t.common.email} *
                   </label>
                   <input
                     type="email"
@@ -1081,7 +1129,7 @@ export function BookingPage() {
                   <div className="flex items-center gap-2.5">
                     <UserCheck className="w-4 h-4 text-[#C6A77B]" />
                     <span className="text-sm font-medium">
-                      LUMIÈRE Consultation Profile
+                      {t.portalPage.consultationProfileTitle}
                     </span>
                   </div>
                   {savedQuiz ? (
@@ -1092,35 +1140,31 @@ export function BookingPage() {
                         onChange={(e) => setAttachQuiz(e.target.checked)}
                         className="accent-[#C6A77B]"
                       />
-                      Attach to booking
+                      {t.bookingPage.attachQuizLabel}
                     </label>
                   ) : (
                     <Link to="/consultation" className="text-xs text-[#C6A77B] underline">
-                      Take Quiz Now
+                      {t.home.takeConsultationQuiz}
                     </Link>
                   )}
                 </div>
                 {savedQuiz && (
                   <p className="text-xs opacity-75">
-                    Hair: {savedQuiz.hair_type || "—"} · Skin: {savedQuiz.skin_type || "—"} · Look:{" "}
-                    {savedQuiz.desired_look || "—"}
+                    {t.quizPage.hairLabel}: {savedQuiz.hair_type ? translateQuizOption(savedQuiz.hair_type, lang) : "—"} · {t.quizPage.skinLabel}: {savedQuiz.skin_type ? translateQuizOption(savedQuiz.skin_type, lang) : "—"} · {t.quizPage.desiredLookLabel}:{" "}
+                    {savedQuiz.desired_look ? translateQuizOption(savedQuiz.desired_look, lang) : "—"}
                   </p>
                 )}
               </div>
 
               <div>
                 <label className="block text-xs uppercase tracking-[0.12em] opacity-75 mb-1.5">
-                  Additional Consultation Notes (Optional)
+                  {t.bookingPage.consultationNotesLabel}
                 </label>
                 <textarea
                   rows={3}
                   value={consultationNotes}
                   onChange={(e) => setConsultationNotes(e.target.value)}
-                  placeholder={
-                    isMenMode
-                      ? "Taper preference, beard line notes, sensitive skin, or beverage..."
-                      : "Any preferences, event timings, or beverage notes..."
-                  }
+                  placeholder={t.bookingPage.consultationNotesPlaceholder}
                   className={`w-full rounded-xl border px-4 py-3 text-sm focus:outline-none focus:border-[#C6A77B] ${
                     isMenMode
                       ? "bg-[#252321] border-[#F3EDE4]/20 text-[#F3EDE4]"
@@ -1137,9 +1181,7 @@ export function BookingPage() {
                     onChange={(e) => setReminderConsent(e.target.checked)}
                     className="mt-1 accent-[#C6A77B]"
                   />
-                  <span>
-                    I consent to receive appointment confirmations &amp; 24-hour reminders via WhatsApp and Email.
-                  </span>
+                  <span>{t.bookingPage.reminderConsentLabel}</span>
                 </label>
                 <label className="flex items-start gap-2.5 cursor-pointer">
                   <input
@@ -1148,9 +1190,7 @@ export function BookingPage() {
                     onChange={(e) => setMarketingConsent(e.target.checked)}
                     className="mt-1 accent-[#C6A77B]"
                   />
-                  <span>
-                    Receive private seasonal atelier invitations and LUMIÈRE Privé loyalty privileges.
-                  </span>
+                  <span>{t.bookingPage.marketingConsentLabel}</span>
                 </label>
               </div>
 
@@ -1160,7 +1200,7 @@ export function BookingPage() {
                   onClick={() => setStep(4)}
                   className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] opacity-75 hover:opacity-100 cursor-pointer"
                 >
-                  <ArrowLeft className="w-4 h-4" /> Back
+                  <ArrowLeft className="w-4 h-4" /> {t.bookingPage.back}
                 </button>
                 <button
                   type="button"
@@ -1172,7 +1212,7 @@ export function BookingPage() {
                       : "bg-[#252321] hover:bg-[#C6A77B] text-[#F3EDE4] hover:text-[#252321]"
                   }`}
                 >
-                  Review Booking Summary <ArrowRight className="w-4 h-4" />
+                  {t.bookingPage.reviewTitle} <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
             </div>
@@ -1182,9 +1222,11 @@ export function BookingPage() {
           {step === 6 && selectedSlot && (
             <div className="space-y-6">
               <div>
-                <h2 className="font-editorial text-2xl">6. Booking Summary &amp; Payment</h2>
+                <h2 className="font-editorial text-2xl">6. {t.bookingPage.reviewTitle}</h2>
                 <p className={`text-sm ${isMenMode ? "text-[#F3EDE4]/70" : "text-[#3D302C]/75"}`}>
-                  Final pricing and duration are verified directly by our reservation server.
+                  {isKn
+                    ? "ಅಂತಿಮ ದರ ಮತ್ತು ಅವಧಿಯನ್ನು ನಮ್ಮ ಬುಕಿಂಗ್ ಸರ್ವರ್‌ನಿಂದ ನೇರವಾಗಿ ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ."
+                    : "Final pricing and duration are verified directly by our reservation server."}
                 </p>
               </div>
 
@@ -1198,59 +1240,59 @@ export function BookingPage() {
                 <div className="pb-4 border-b border-current/10 flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <p className="text-[11px] uppercase tracking-[0.18em] text-[#C6A77B] font-semibold">
-                      {isMenMode ? "Men's Service(s)" : "Women's Service(s)"}
+                      {isMenMode ? t.servicesPage.expMen : t.servicesPage.expWomen}
                     </p>
                     <p className="font-editorial text-2xl mt-0.5">
-                      {selectedServices.map((s) => s.name).join(" + ")}
+                      {selectedServices.map((s) => translateServiceName(s.name, lang)).join(" + ")}
                     </p>
                   </div>
                   <span className="px-3 py-1 rounded-full text-[11px] uppercase tracking-wider bg-[#C6A77B]/20 text-[#C6A77B] font-semibold">
-                    {isMenMode ? "Men's Atelier" : "Women's Sanctuary"}
+                    {isMenMode ? t.home.menEyebrow : t.home.womenEyebrow}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm pb-4 border-b border-current/10">
                   <div className="flex items-center justify-between sm:block">
-                    <span className="text-xs uppercase tracking-wider opacity-65 block">Selected Stylist</span>
-                    <span className="font-medium">{selectedSlot.staff_name}</span>
+                    <span className="text-xs uppercase tracking-wider opacity-65 block">{isKn ? "ಆಯ್ದ ಸ್ಟೈಲಿಸ್ಟ್" : "Selected Stylist"}</span>
+                    <span className="font-medium">{translateStaffMember(selectedSlot.staff_name, "", "", lang).name}</span>
                   </div>
                   <div className="flex items-center justify-between sm:block">
-                    <span className="text-xs uppercase tracking-wider opacity-65 block">Appointment Date</span>
+                    <span className="text-xs uppercase tracking-wider opacity-65 block">{isKn ? "ದಿನಾಂಕ" : "Appointment Date"}</span>
                     <span className="font-medium">{selectedDate}</span>
                   </div>
                   <div className="flex items-center justify-between sm:block">
-                    <span className="text-xs uppercase tracking-wider opacity-65 block">Appointment Time</span>
+                    <span className="text-xs uppercase tracking-wider opacity-65 block">{isKn ? "ಸಮಯ" : "Appointment Time"}</span>
                     <span className="font-medium">{selectedSlot.label}</span>
                   </div>
                   <div className="flex items-center justify-between sm:block">
-                    <span className="text-xs uppercase tracking-wider opacity-65 block">Service Duration</span>
-                    <span className="font-medium">{totalDuration} minutes</span>
+                    <span className="text-xs uppercase tracking-wider opacity-65 block">{t.bookingPage.totalDuration}</span>
+                    <span className="font-medium">{totalDuration} {t.home.minSuffix}</span>
                   </div>
                 </div>
 
                 <div className="space-y-2.5 text-sm">
                   <div className="flex items-center justify-between">
-                    <span className="opacity-75">Guest</span>
+                    <span className="opacity-75">{isKn ? "ಅತಿಥಿ" : "Guest"}</span>
                     <span className="font-medium">
                       {customerName} · {customerPhone}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="opacity-75">Service Price</span>
+                    <span className="opacity-75">{isKn ? "ಸೇವಾ ದರ" : "Service Price"}</span>
                     <span className="font-medium">{formatCurrency(totalPrice)}</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="opacity-75">Taxes</span>
-                    <span className="font-medium">Included (GST Inclusive)</span>
+                    <span className="opacity-75">{isKn ? "ತೆರಿಗೆಗಳು" : "Taxes"}</span>
+                    <span className="font-medium">{isKn ? "ಒಳಗೊಂಡಿದೆ (GST ಸಹಿತ)" : "Included (GST Inclusive)"}</span>
                   </div>
                   {giftCardInfo?.valid && (
                     <div className="flex items-center justify-between text-[#C6A77B]">
-                      <span>Gift Card Credit ({giftCardCode.toUpperCase()})</span>
+                      <span>{isKn ? "ಗಿಫ್ಟ್ ಕಾರ್ಡ್ ಕ್ರೆಡಿಟ್" : "Gift Card Credit"} ({giftCardCode.toUpperCase()})</span>
                       <span>- {formatCurrency(Math.min(totalPrice, giftCardInfo.balance))}</span>
                     </div>
                   )}
                   <div className="flex items-center justify-between pt-3 border-t border-current/15">
-                    <span className="font-semibold">Final Payable Amount</span>
+                    <span className="font-semibold">{t.bookingPage.totalAmount}</span>
                     <span className="font-editorial text-3xl text-[#C6A77B]">
                       {formatCurrency(estimatedAfterGift)}
                     </span>
@@ -1263,14 +1305,14 @@ export function BookingPage() {
                 <div className="p-4 rounded-2xl border border-current/15 space-y-2.5">
                   <label className="flex items-center gap-2 text-xs uppercase tracking-[0.12em] opacity-80 font-semibold">
                     <Gift className="w-4 h-4 text-[#C6A77B]" />
-                    Apply Gift Card Code
+                    {t.bookingPage.giftCardLabel}
                   </label>
                   <div className="flex gap-2">
                     <input
                       type="text"
                       value={giftCardCode}
                       onChange={(e) => setGiftCardCode(e.target.value)}
-                      placeholder="GFT-LUXE-2026"
+                      placeholder={t.bookingPage.giftCardPlaceholder}
                       className={`flex-1 rounded-xl border px-3 py-2 text-sm uppercase focus:outline-none focus:border-[#C6A77B] ${
                         isMenMode
                           ? "bg-[#252321] border-[#F3EDE4]/20 text-[#F3EDE4]"
@@ -1282,7 +1324,7 @@ export function BookingPage() {
                       onClick={handleCheckGiftCard}
                       className="px-4 py-2 rounded-xl bg-[#C6A77B] text-[#252321] text-xs font-semibold uppercase tracking-wider cursor-pointer"
                     >
-                      Apply
+                      {t.bookingPage.apply}
                     </button>
                   </div>
                   {giftCardInfo && (
@@ -1295,7 +1337,7 @@ export function BookingPage() {
                 <div className="p-4 rounded-2xl border border-current/15 flex flex-col justify-between space-y-3">
                   <div className="flex items-center gap-2 text-xs uppercase tracking-[0.12em] opacity-80 font-semibold">
                     <ShieldCheck className="w-4 h-4 text-[#C6A77B]" />
-                    Choose Payment Option
+                    {isKn ? "ಪಾವತಿ ಆಯ್ಕೆ ಆರಿಸಿ" : "Choose Payment Option"}
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <button
@@ -1307,7 +1349,7 @@ export function BookingPage() {
                           : "border-current/20 opacity-80 hover:opacity-100"
                       }`}
                     >
-                      Pay at Salon
+                      {isKn ? "ಸಲೂನ್‌ನಲ್ಲಿ ಪಾವತಿಸಿ" : "Pay at Salon"}
                     </button>
                     <button
                       type="button"
@@ -1318,7 +1360,7 @@ export function BookingPage() {
                           : "border-current/20 opacity-80 hover:opacity-100"
                       }`}
                     >
-                      Pay Online Now
+                      {isKn ? "ಈಗ ಆನ್‌ಲೈನ್ ಪಾವತಿಸಿ" : "Pay Online Now"}
                     </button>
                   </div>
                 </div>
@@ -1326,8 +1368,12 @@ export function BookingPage() {
 
               {policy && (
                 <div className="p-4 rounded-2xl border border-current/15 text-xs opacity-80 leading-relaxed">
-                  <strong className="uppercase tracking-wider text-[#C6A77B]">Cancellation Policy: </strong>
-                  {policy.policy_text}
+                  <strong className="uppercase tracking-wider text-[#C6A77B]">
+                    {isKn ? "ರದ್ದತಿ ನೀತಿ: " : "Cancellation Policy: "}
+                  </strong>
+                  {isKn
+                    ? "ನಿಮ್ಮ ನಿಗದಿತ ಭೇಟಿಗಿಂತ 12 ಗಂಟೆಗಳ ಮೊದಲು ಯಾವುದೇ ಶುಲ್ಕವಿಲ್ಲದೆ ಮರುನಿಗದಿ ಅಥವಾ ರದ್ದು ಮಾಡಬಹುದು. 12 ಗಂಟೆಗಳ ಒಳಗಿನ ರದ್ದತಿಗೆ 25% ಶುಲ್ಕ ಅನ್ವಯವಾಗುತ್ತದೆ."
+                    : policy.policy_text}
                 </div>
               )}
 
@@ -1337,7 +1383,7 @@ export function BookingPage() {
                   onClick={() => setStep(5)}
                   className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] opacity-75 hover:opacity-100 cursor-pointer"
                 >
-                  <ArrowLeft className="w-4 h-4" /> Back
+                  <ArrowLeft className="w-4 h-4" /> {t.bookingPage.back}
                 </button>
                 <button
                   type="button"
@@ -1345,7 +1391,7 @@ export function BookingPage() {
                   onClick={handleConfirmBooking}
                   className="inline-flex items-center gap-2 bg-[#C6A77B] hover:bg-[#F3EDE4] text-[#252321] text-xs font-semibold uppercase tracking-[0.14em] px-9 py-4 rounded-full transition-colors disabled:opacity-50 cursor-pointer"
                 >
-                  {submitting ? "Locking Time Slot..." : "Confirm Appointment"}
+                  {submitting ? t.bookingPage.confirming : t.bookingPage.confirmBooking}
                   <CheckCircle2 className="w-4 h-4" />
                 </button>
               </div>
@@ -1362,14 +1408,18 @@ export function BookingPage() {
               <div className="space-y-2">
                 <p className="text-xs uppercase tracking-[0.22em] text-[#C6A77B] font-semibold">
                   {confirmedBooking.status === "pending"
-                    ? "Request Received · Pending Studio Approval"
-                    : "Appointment Confirmed"}
+                    ? isKn
+                      ? "ವಿನಂತಿ ಸ್ವೀಕರಿಸಲಾಗಿದೆ · ಸ್ಟುಡಿಯೋ ಅನುಮೋದನೆ ಬಾಕಿ ಇದೆ"
+                      : "Request Received · Pending Studio Approval"
+                    : t.bookingPage.confirmedTitle}
                 </p>
                 <h2 className="font-editorial text-3xl sm:text-4xl">
-                  We look forward to welcoming you, {confirmedBooking.customer_name.split(" ")[0]}.
+                  {isKn
+                    ? `ನಿಮ್ಮನ್ನು ಸ್ವಾಗತಿಸಲು ನಾವು ಎದುರು ನೋಡುತ್ತಿದ್ದೇವೆ, ${confirmedBooking.customer_name.split(" ")[0]}.`
+                    : `We look forward to welcoming you, ${confirmedBooking.customer_name.split(" ")[0]}.`}
                 </h2>
                 <p className="text-sm opacity-80">
-                  Booking Reference:{" "}
+                  {t.bookingPage.bookingRefLabel}:{" "}
                   <span className="font-mono font-semibold bg-[#C6A77B]/20 text-[#C6A77B] px-3 py-1 rounded-lg border border-[#C6A77B]/40">
                     {confirmedBooking.booking_ref}
                   </span>
@@ -1384,36 +1434,44 @@ export function BookingPage() {
                 }`}
               >
                 <div className="flex justify-between">
-                  <span className="opacity-70">Service(s)</span>
+                  <span className="opacity-70">{t.nav.services}</span>
                   <span className="font-medium text-right">
-                    {confirmedBooking.service_names.join(" + ")}
+                    {confirmedBooking.service_names.map((n) => translateServiceName(n, lang)).join(" + ")}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="opacity-70">Stylist</span>
-                  <span className="font-medium">{confirmedBooking.staff_name}</span>
+                  <span className="opacity-70">{isKn ? "ಸ್ಟೈಲಿಸ್ಟ್" : "Stylist"}</span>
+                  <span className="font-medium">{translateStaffMember(confirmedBooking.staff_name, "", "", lang).name}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="opacity-70">Date &amp; Time</span>
+                  <span className="opacity-70">{isKn ? "ದಿನಾಂಕ ಮತ್ತು ಸಮಯ" : "Date & Time"}</span>
                   <span className="font-medium">
-                    {new Date(confirmedBooking.start_at).toLocaleString("en-IN", {
+                    {new Date(confirmedBooking.start_at).toLocaleString(isKn ? "kn-IN" : "en-IN", {
                       dateStyle: "medium",
                       timeStyle: "short",
                     })}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="opacity-70">Verified Total</span>
+                  <span className="opacity-70">{t.bookingPage.totalAmount}</span>
                   <span className="font-medium">
                     {formatCurrency(confirmedBooking.total_price)} (
-                    {confirmedBooking.payment?.status === "paid" ? "Paid" : "Pay at Salon"})
+                    {confirmedBooking.payment?.status === "paid"
+                      ? isKn
+                        ? "ಪಾವತಿಸಲಾಗಿದೆ"
+                        : "Paid"
+                      : isKn
+                      ? "ಸಲೂನ್‌ನಲ್ಲಿ ಪಾವತಿ"
+                      : "Pay at Salon"}
+                    )
                   </span>
                 </div>
                 <div className="pt-2 border-t border-current/10 text-xs text-[#C6A77B] flex items-center gap-2">
                   <CalendarIcon className="w-4 h-4" />
                   <span>
-                    Confirmation dispatched via Email
-                    {confirmedBooking.reminder_consent ? " & WhatsApp (24h reminder scheduled)" : ""}.
+                    {isKn
+                      ? `ಇಮೇಲ್${confirmedBooking.reminder_consent ? " ಮತ್ತು ವಾಟ್ಸಾಪ್ (24 ಗಂಟೆ ಜ್ಞಾಪನೆ)" : ""} ಮೂಲಕ ದೃಢೀಕರಣ ಕಳುಹಿಸಲಾಗಿದೆ.`
+                      : `Confirmation dispatched via Email${confirmedBooking.reminder_consent ? " & WhatsApp (24h reminder scheduled)" : ""}.`}
                   </span>
                 </div>
               </div>
@@ -1424,13 +1482,13 @@ export function BookingPage() {
                   download={`${confirmedBooking.booking_ref}.ics`}
                   className="inline-flex items-center gap-2 bg-[#C6A77B] hover:bg-[#F3EDE4] text-[#252321] text-xs font-semibold uppercase tracking-[0.14em] px-7 py-3.5 rounded-full transition-colors"
                 >
-                  <Download className="w-4 h-4" /> Add to Calendar (.ics)
+                  <Download className="w-4 h-4" /> {t.bookingPage.addToCalendar}
                 </a>
                 <Link
                   to="/portal"
                   className="inline-flex items-center gap-2 border border-current/25 hover:border-[#C6A77B] text-xs font-medium uppercase tracking-[0.14em] px-7 py-3.5 rounded-full transition-colors"
                 >
-                  Manage in Client Portal
+                  {t.bookingPage.viewPortal}
                 </Link>
               </div>
             </div>
