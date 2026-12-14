@@ -418,6 +418,55 @@ async def reschedule_booking_atomic(
     return await get_appointment_loaded(db, appt.id)
 
 
+async def assign_booking_specialist_atomic(
+    db: AsyncSession,
+    appointment_id: int,
+    new_staff_id: int,
+    acting_user: User,
+) -> Appointment:
+    """Link or reassign a client appointment to a qualified specialist without double-booking."""
+    appt = await get_appointment_loaded(db, appointment_id)
+    if appt.status in ("completed", "cancelled", "no_show"):
+        raise HTTPException(status_code=400, detail="Cannot reassign a closed appointment")
+
+    if appt.staff_id == new_staff_id:
+        return appt
+
+    service_ids = [es.service_id for es in appt.extra_services] or [appt.service_id]
+    eligible = await get_eligible_staff_for_services(db, service_ids, staff_id=new_staff_id)
+    if not eligible:
+        raise HTTPException(
+            status_code=400,
+            detail="Selected specialist is not assigned to all services in this appointment",
+        )
+
+    start_utc = ensure_utc(appt.start_at)
+    end_utc = ensure_utc(appt.end_at)
+    async with _get_staff_lock(new_staff_id):
+        ok, reason = await _lock_staff_and_verify(
+            db,
+            staff_id=new_staff_id,
+            start_utc=start_utc,
+            end_utc=end_utc,
+            exclude_appointment_id=appt.id,
+        )
+        if not ok:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=reason)
+
+        appt.staff_id = new_staff_id
+        db.add(
+            BookingAuditLog(
+                appointment_id=appt.id,
+                changed_by_user_id=acting_user.id,
+                old_status=appt.status,
+                new_status=appt.status,
+            )
+        )
+        await db.commit()
+
+    return await get_appointment_loaded(db, appt.id)
+
+
 async def update_booking_status(
     db: AsyncSession,
     appointment_id: int,

@@ -46,15 +46,30 @@ async def register_customer(payload: RegisterRequest, db: AsyncSession = Depends
     db.add(user)
     await db.flush()
 
-    customer = Customer(
-        user_id=user.id,
-        phone=clean_phone,
-        marketing_consent=payload.marketing_consent,
-        guest_name=user.name,
-        guest_email=user.email,
-    )
-    db.add(customer)
-    await db.flush()
+    # Link any prior guest customer profile with matching phone digits so past/guest bookings appear in Client Portal
+    customer: Customer | None = None
+    if norm_phone:
+        guest_res = await db.execute(select(Customer).where(Customer.user_id.is_(None)))
+        for g in guest_res.scalars().all():
+            if _normalize_phone_digits(g.phone) == norm_phone:
+                customer = g
+                customer.user_id = user.id
+                customer.phone = clean_phone
+                customer.marketing_consent = customer.marketing_consent or payload.marketing_consent
+                if not customer.guest_name:
+                    customer.guest_name = user.name
+                break
+
+    if customer is None:
+        customer = Customer(
+            user_id=user.id,
+            phone=clean_phone,
+            marketing_consent=payload.marketing_consent,
+            guest_name=user.name,
+            guest_email=user.email,
+        )
+        db.add(customer)
+        await db.flush()
 
     # Welcome bonus points
     db.add(

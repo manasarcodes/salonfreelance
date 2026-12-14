@@ -28,6 +28,7 @@ from app.models.salon import (
 from app.schemas.salon import (
     AdminKPIsOut,
     AnalyticsReportOut,
+    BookingAssignStaff,
     BookingOut,
     CancellationPolicyOut,
     CancellationPolicyUpdate,
@@ -52,7 +53,7 @@ from app.schemas.salon import (
     StaffUpdate,
 )
 from app.services.availability import SALON_TZ, ensure_utc
-from app.services.booking import serialize_booking
+from app.services.booking import assign_booking_specialist_atomic, serialize_booking
 from app.services.notifications import send_24h_reminder
 
 router = APIRouter(prefix="/api/admin", tags=["Admin & Staff Dashboard"])
@@ -162,6 +163,22 @@ async def list_all_appointments(
 
     res = await db.execute(query)
     return [serialize_booking(a) for a in res.scalars().all()]
+
+
+@router.patch("/appointments/{appointment_id}/assign", response_model=BookingOut)
+async def assign_appointment_specialist(
+    appointment_id: int,
+    payload: BookingAssignStaff,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_roles("staff", "admin")),
+):
+    appt = await assign_booking_specialist_atomic(
+        db=db,
+        appointment_id=appointment_id,
+        new_staff_id=payload.staff_id,
+        acting_user=current_user,
+    )
+    return serialize_booking(appt)
 
 
 @router.get("/settings", response_model=SalonSettingOut)

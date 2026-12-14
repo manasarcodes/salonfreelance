@@ -227,6 +227,10 @@ class BookingReschedule(BaseModel):
     staff_id: int | None = None
 
 
+class BookingAssignStaff(BaseModel):
+    staff_id: int
+
+
 class BookingStatusUpdate(BaseModel):
     status: Literal["pending", "confirmed", "completed", "cancelled", "no_show"]
     note: str | None = None

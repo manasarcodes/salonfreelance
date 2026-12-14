@@ -188,8 +188,16 @@ export function createSalonApiClient(config: ApiClientConfig) {
 
     // Admin & Staff
     getAdminReports: () => request<AnalyticsReport>("/api/admin/reports"),
-    getAdminAppointments: (statusFilter = "all") =>
-      request<Booking[]>(`/api/admin/appointments?status_filter=${encodeURIComponent(statusFilter)}`),
+    getAdminAppointments: (statusFilter = "all", staffId?: number | null) => {
+      const params = new URLSearchParams({ status_filter: statusFilter });
+      if (staffId) params.set("staff_id", String(staffId));
+      return request<Booking[]>(`/api/admin/appointments?${params.toString()}`);
+    },
+    assignAppointmentSpecialist: (appointmentId: number, staffId: number) =>
+      request<Booking>(`/api/admin/appointments/${appointmentId}/assign`, {
+        method: "PATCH",
+        body: JSON.stringify({ staff_id: staffId }),
+      }),
     getSalonSettings: () => request<SalonSettings>("/api/admin/settings"),
     updateSalonSettings: (payload: Partial<SalonSettings>) =>
       request<SalonSettings>("/api/admin/settings", { method: "PATCH", body: JSON.stringify(payload) }),
