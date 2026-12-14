@@ -184,7 +184,12 @@ export function CustomerPortalPage() {
     setAuthError("");
     try {
       if (authMode === "login") {
-        await login({ phone: phone.trim(), password });
+        const identifier = phone.trim();
+        await login({
+          email: identifier.includes("@") ? identifier : undefined,
+          phone: identifier.includes("@") ? undefined : identifier,
+          password,
+        });
       } else {
         await register({ name, phone: phone.trim(), password, marketing_consent: marketingConsent });
       }
@@ -324,7 +329,7 @@ export function CustomerPortalPage() {
             )}
 
             <div>
-              <label className="block text-xs uppercase tracking-wider text-[#6B5D54] mb-1">Phone Number</label>
+              <label className="block text-xs uppercase tracking-wider text-[#6B5D54] mb-1">Phone or Email</label>
               <input
                 type="tel"
                 required
@@ -395,12 +400,12 @@ export function CustomerPortalPage() {
               type="button"
               onClick={() => {
                 setAuthMode("login");
-                setPhone("9820144120");
+                setPhone("riya@client.in");
                 setPassword("ClientPass!23");
               }}
               className="w-full px-3 py-2.5 rounded-xl bg-[#F3EDE4] hover:bg-[#E6D6D0] text-[#252321] text-xs font-medium cursor-pointer"
             >
-              Fill Demo Client (9820144120)
+              Fill Demo Client (riya@client.in)
             </button>
             <p className="text-center text-[11px] text-[#6B5D54]">
               Salon Owner or Specialist?{" "}

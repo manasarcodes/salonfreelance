@@ -188,6 +188,8 @@ class Payment(Base):
     amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="pending")
     provider_reference: Mapped[str] = mapped_column(String(120), nullable=False, default="")
+    razorpay_order_id: Mapped[str | None] = mapped_column(String(120), nullable=True, index=True)
+    razorpay_payment_id: Mapped[str | None] = mapped_column(String(120), nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
 
     appointment: Mapped["Appointment"] = relationship(back_populates="payments")

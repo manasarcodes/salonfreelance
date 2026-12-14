@@ -243,6 +243,8 @@ class PaymentOut(BaseModel):
     amount: Decimal
     status: str
     provider_reference: str
+    razorpay_order_id: str | None = None
+    razorpay_payment_id: str | None = None
     created_at: datetime
 
 
@@ -270,8 +272,23 @@ class BookingOut(BaseModel):
 
 class PaymentVerifyRequest(BaseModel):
     appointment_id: int
-    provider_reference: str
+    provider_reference: str | None = None
     signature: str | None = None
+    razorpay_order_id: str | None = None
+    razorpay_payment_id: str | None = None
+    razorpay_signature: str | None = None
+
+
+class PaymentOrderRequest(BaseModel):
+    appointment_id: int
+
+
+class PaymentOrderOut(BaseModel):
+    appointment_id: int
+    order_id: str
+    amount: int
+    currency: str
+    key_id: str
 
 
 class PaymentWebhookPayload(BaseModel):

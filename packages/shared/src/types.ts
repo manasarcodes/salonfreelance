@@ -98,7 +98,17 @@ export interface PaymentInfo {
   amount: string;
   status: "pending" | "paid" | "refunded" | "failed";
   provider_reference: string;
+  razorpay_order_id?: string | null;
+  razorpay_payment_id?: string | null;
   created_at: string;
+}
+
+export interface PaymentOrder {
+  appointment_id: number;
+  order_id: string;
+  amount: number;
+  currency: string;
+  key_id: string;
 }
 
 export interface Booking {

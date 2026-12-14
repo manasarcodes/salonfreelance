@@ -11,6 +11,7 @@ import type {
   GiftCard,
   LoyaltySummary,
   PaymentInfo,
+  PaymentOrder,
   Review,
   SalonSettings,
   Service,
@@ -139,10 +140,20 @@ export function createSalonApiClient(config: ApiClientConfig) {
       gift_card_code: string | null;
       pay_now: boolean;
     }) => request<Booking>("/api/bookings", { method: "POST", body: JSON.stringify(payload) }),
-    verifyPayment: (appointmentId: number, providerReference: string) =>
+    createPaymentOrder: (appointmentId: number) =>
+      request<PaymentOrder>("/api/payments/order", {
+        method: "POST",
+        body: JSON.stringify({ appointment_id: appointmentId }),
+      }),
+    verifyRazorpayPayment: (payload: {
+      appointment_id: number;
+      razorpay_order_id: string;
+      razorpay_payment_id: string;
+      razorpay_signature: string;
+    }) =>
       request<PaymentInfo>("/api/payments/verify", {
         method: "POST",
-        body: JSON.stringify({ appointment_id: appointmentId, provider_reference: providerReference }),
+        body: JSON.stringify(payload),
       }),
     getMyBookings: () => request<Booking[]>("/api/bookings/me"),
     getBookingByRef: (ref: string) => request<Booking>(`/api/bookings/ref/${encodeURIComponent(ref)}`),

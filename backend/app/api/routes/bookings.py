@@ -1,8 +1,11 @@
 import hashlib
 import hmac
+import json
+from decimal import Decimal
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Response, status
-from sqlalchemy import select
+import httpx
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request, Response, status
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -16,6 +19,8 @@ from app.schemas.salon import (
     BookingReschedule,
     BookingStatusUpdate,
     PaymentOut,
+    PaymentOrderOut,
+    PaymentOrderRequest,
     PaymentVerifyRequest,
     PaymentWebhookPayload,
 )
@@ -150,60 +155,154 @@ async def verify_payment(
     payload: PaymentVerifyRequest,
     db: AsyncSession = Depends(get_db),
 ):
-    """Verify payment provider reference/HMAC signature before marking payment paid."""
+    """Verify Razorpay's checkout signature before marking a payment paid."""
     settings = get_settings()
     res = await db.execute(select(Payment).where(Payment.appointment_id == payload.appointment_id))
     payment = res.scalar_one_or_none()
     if not payment:
         raise HTTPException(status_code=404, detail="Payment record not found")
 
-    if payload.provider_reference != payment.provider_reference and not payload.provider_reference.startswith("TXN-"):
-        raise HTTPException(status_code=400, detail="Provider reference mismatch")
+    if not settings.RAZORPAY_KEY_SECRET:
+        raise HTTPException(status_code=503, detail="Razorpay is not configured on the server")
+    if not payload.razorpay_order_id or not payload.razorpay_payment_id or not payload.razorpay_signature:
+        raise HTTPException(status_code=400, detail="Razorpay verification fields are required")
+    if payment.razorpay_order_id != payload.razorpay_order_id:
+        raise HTTPException(status_code=400, detail="Razorpay order does not match this appointment")
 
-    if payload.signature:
-        expected_sig = hmac.new(
-            settings.PAYMENT_WEBHOOK_SECRET.encode("utf-8"),
-            f"{payload.appointment_id}:{payload.provider_reference}".encode("utf-8"),
-            hashlib.sha256,
-        ).hexdigest()
-        if not hmac.compare_digest(expected_sig, payload.signature):
-            raise HTTPException(status_code=400, detail="Invalid payment verification signature")
+    expected_sig = hmac.new(
+        settings.RAZORPAY_KEY_SECRET.encode("utf-8"),
+        f"{payload.razorpay_order_id}|{payload.razorpay_payment_id}".encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+    if not hmac.compare_digest(expected_sig, payload.razorpay_signature):
+        raise HTTPException(status_code=400, detail="Invalid Razorpay payment signature")
 
-    payment.provider_reference = payload.provider_reference
+    payment.razorpay_payment_id = payload.razorpay_payment_id
     payment.status = "paid"
     await db.commit()
     await db.refresh(payment)
     return PaymentOut.model_validate(payment)
 
 
+@router.post("/payments/order", response_model=PaymentOrderOut)
+async def create_payment_order(
+    payload: PaymentOrderRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    """Create the Razorpay order server-side; the secret never reaches the browser."""
+    settings = get_settings()
+    if not settings.RAZORPAY_KEY_ID or not settings.RAZORPAY_KEY_SECRET:
+        raise HTTPException(status_code=503, detail="Razorpay is not configured on the server")
+
+    res = await db.execute(select(Payment).where(Payment.appointment_id == payload.appointment_id))
+    payment = res.scalar_one_or_none()
+    if not payment:
+        raise HTTPException(status_code=404, detail="Payment record not found")
+    if payment.status != "pending":
+        raise HTTPException(status_code=409, detail="This payment is no longer pending")
+
+    amount_paise = int((Decimal(payment.amount) * 100).quantize(Decimal("1")))
+    appointment_res = await db.execute(select(Appointment).where(Appointment.id == payload.appointment_id))
+    appointment = appointment_res.scalar_one_or_none()
+    if not appointment:
+        raise HTTPException(status_code=404, detail="Appointment not found")
+
+    try:
+        async with httpx.AsyncClient(timeout=15) as client:
+            response = await client.post(
+                "https://api.razorpay.com/v1/orders",
+                auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET),
+                json={
+                    "amount": amount_paise,
+                    "currency": "INR",
+                    "receipt": appointment.booking_ref,
+                    "notes": {"appointment_id": str(appointment.id), "booking_ref": appointment.booking_ref},
+                },
+            )
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail="Unable to reach Razorpay") from exc
+    if response.status_code >= 400:
+        raise HTTPException(status_code=502, detail="Razorpay rejected the order request")
+
+    order = response.json()
+    payment.razorpay_order_id = order["id"]
+    payment.provider_reference = order["id"]
+    await db.commit()
+    return PaymentOrderOut(
+        appointment_id=appointment.id,
+        order_id=order["id"],
+        amount=amount_paise,
+        currency="INR",
+        key_id=settings.RAZORPAY_KEY_ID,
+    )
+
+
 @router.post("/payments/webhook", response_model=PaymentOut)
 async def payment_webhook(
-    payload: PaymentWebhookPayload,
+    request: Request,
     x_webhook_signature: str | None = Header(default=None),
     db: AsyncSession = Depends(get_db),
 ):
-    """Backend-only webhook verification endpoint with HMAC secret validation."""
+    """Handle Razorpay webhook events after verifying the raw request signature."""
     settings = get_settings()
-    if not x_webhook_signature:
-        raise HTTPException(status_code=401, detail="Missing X-Webhook-Signature header")
+    secret = settings.RAZORPAY_WEBHOOK_SECRET
+    signature = request.headers.get("X-Razorpay-Signature")
+    raw_body = await request.body()
+    if not signature and x_webhook_signature:
+        try:
+            legacy = PaymentWebhookPayload.model_validate(json.loads(raw_body))
+        except (json.JSONDecodeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail="Invalid legacy webhook payload") from exc
+        legacy_expected = hmac.new(
+            settings.PAYMENT_WEBHOOK_SECRET.encode("utf-8"),
+            f"{legacy.provider_reference}:{legacy.status}".encode("utf-8"),
+            hashlib.sha256,
+        ).hexdigest()
+        if not hmac.compare_digest(legacy_expected, x_webhook_signature):
+            raise HTTPException(status_code=401, detail="Invalid webhook signature")
+        res = await db.execute(select(Payment).where(Payment.provider_reference == legacy.provider_reference))
+        payment = res.scalar_one_or_none()
+        if not payment:
+            raise HTTPException(status_code=404, detail="Payment not found")
+        if legacy.status == "paid" and legacy.amount < payment.amount:
+            raise HTTPException(status_code=400, detail="Paid amount is less than required server total")
+        payment.status = legacy.status
+        await db.commit()
+        await db.refresh(payment)
+        return PaymentOut.model_validate(payment)
+    if not secret or not signature:
+        raise HTTPException(status_code=401, detail="Missing Razorpay webhook configuration or signature")
+    expected = hmac.new(secret.encode("utf-8"), raw_body, hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, signature):
+        raise HTTPException(status_code=401, detail="Invalid Razorpay webhook signature")
+    try:
+        body = json.loads(raw_body)
+        event = body.get("event", "")
+        entity = body.get("payload", {}).get("payment", {}).get("entity", {})
+        if not entity:
+            entity = body.get("payload", {}).get("refund", {}).get("entity", {})
+    except (json.JSONDecodeError, AttributeError) as exc:
+        raise HTTPException(status_code=400, detail="Invalid Razorpay webhook payload") from exc
 
-    expected = hmac.new(
-        settings.PAYMENT_WEBHOOK_SECRET.encode("utf-8"),
-        f"{payload.provider_reference}:{payload.status}".encode("utf-8"),
-        hashlib.sha256,
-    ).hexdigest()
-    if not hmac.compare_digest(expected, x_webhook_signature):
-        raise HTTPException(status_code=401, detail="Invalid webhook signature")
-
-    res = await db.execute(select(Payment).where(Payment.provider_reference == payload.provider_reference))
+    order_id = entity.get("order_id")
+    payment_id = entity.get("id")
+    if not order_id and not payment_id:
+        raise HTTPException(status_code=400, detail="Webhook is missing payment identifiers")
+    res = await db.execute(
+        select(Payment).where(or_(Payment.razorpay_order_id == order_id, Payment.razorpay_payment_id == payment_id))
+    )
     payment = res.scalar_one_or_none()
     if not payment:
         raise HTTPException(status_code=404, detail="Payment not found")
-
-    if payload.status == "paid" and payload.amount < payment.amount:
-        raise HTTPException(status_code=400, detail="Paid amount is less than required server total")
-
-    payment.status = payload.status
+    status_by_event = {"payment.captured": "paid", "payment.authorized": "paid", "payment.failed": "failed", "refund.processed": "refunded"}
+    next_status = status_by_event.get(event)
+    if not next_status:
+        return PaymentOut.model_validate(payment)
+    if next_status == "paid" and entity.get("amount") is not None and int(entity["amount"]) < int(Decimal(payment.amount) * 100):
+        raise HTTPException(status_code=400, detail="Paid amount is less than the server total")
+    payment.razorpay_order_id = order_id or payment.razorpay_order_id
+    payment.razorpay_payment_id = payment_id or payment.razorpay_payment_id
+    payment.status = next_status
     await db.commit()
     await db.refresh(payment)
     return PaymentOut.model_validate(payment)

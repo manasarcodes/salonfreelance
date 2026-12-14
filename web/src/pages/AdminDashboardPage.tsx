@@ -624,6 +624,9 @@ export function AdminDashboardPage() {
           </div>
 
           <div className="text-center pt-1">
+            <Link to="/portal" className="text-xs text-[#9A7B56] hover:text-[#252321] underline font-medium mr-4">
+              Open Client Portal
+            </Link>
             <Link to="/" className="text-xs text-[#6B5D54] hover:text-[#252321] underline">
               ← Return to LUMIÈRE Website
             </Link>
@@ -729,6 +732,9 @@ export function AdminDashboardPage() {
           <div className="flex items-center justify-between pt-2 border-t border-white/10 text-[11px] text-white/65">
             <Link to="/" className="inline-flex items-center gap-1 hover:text-[#C6A77B]">
               <ArrowLeft size={12} /> Website
+            </Link>
+            <Link to="/portal" className="inline-flex items-center gap-1 hover:text-[#C6A77B]">
+              Client Portal
             </Link>
             <button
               type="button"
