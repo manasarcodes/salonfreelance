@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import { formatCurrency } from "../config/theme";
 import { useAuth } from "../context/AuthContext";
-import { useLanguage } from "../context/LanguageContext";
 import { api } from "../lib/api";
 import type {
   AnalyticsReport,
@@ -30,7 +29,6 @@ const WEEKDAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 export function AdminDashboardPage() {
   const { user, login, loading: authLoading } = useAuth();
-  const { isKn, t } = useLanguage();
   const [tab, setTab] = useState<"appointments" | "services" | "staff" | "crm" | "reviews">("appointments");
 
   const [loginEmail, setLoginEmail] = useState("admin@atelierbeauty.in");
@@ -335,7 +333,7 @@ export function AdminDashboardPage() {
   };
 
   if (authLoading) {
-    return <div className="max-w-4xl mx-auto px-6 py-20 text-center text-sm text-[#57534E]">{isKn ? "ಸ್ಟುಡಿಯೋ ಲೋಡ್ ಆಗುತ್ತಿದೆ..." : "Loading studio..."}</div>;
+    return <div className="max-w-4xl mx-auto px-6 py-20 text-center text-sm text-[#57534E]">Loading studio...</div>;
   }
 
   if (!user || (user.role !== "admin" && user.role !== "staff")) {
@@ -344,9 +342,9 @@ export function AdminDashboardPage() {
         <div className="bg-white border border-[#E6DFD5] rounded-3xl p-8 space-y-6">
           <div className="text-center space-y-2">
             <Shield className="w-8 h-8 text-[#9A7B56] mx-auto" />
-            <h1 className="font-editorial text-3xl text-[#1C1917]">{isKn ? "ಅಟೆಲಿಯರ್ ಸ್ಟುಡಿಯೋ ಸೈನ್ ಇನ್" : "Atelier Studio Sign In"}</h1>
+            <h1 className="font-editorial text-3xl text-[#1C1917]">Atelier Studio Sign In</h1>
             <p className="text-xs text-[#57534E]">
-              {isKn ? "ಸಲೂನ್ ಸಿಬ್ಬಂದಿ ಮತ್ತು ನಿರ್ವಾಹಕರಿಗೆ ಮಾತ್ರ ಸೀಮಿತ." : "Restricted to salon staff & administrators."}
+              Restricted to salon staff & administrators.
             </p>
           </div>
           {authError && (
@@ -356,7 +354,7 @@ export function AdminDashboardPage() {
           )}
           <form onSubmit={handleAdminLogin} className="space-y-4">
             <div>
-              <label className="block text-xs uppercase tracking-wider text-[#57534E] mb-1">{isKn ? "ಸಿಬ್ಬಂದಿ ಇಮೇಲ್" : "Staff Email"}</label>
+              <label className="block text-xs uppercase tracking-wider text-[#57534E] mb-1">Staff Email</label>
               <input
                 type="email"
                 required
@@ -366,7 +364,7 @@ export function AdminDashboardPage() {
               />
             </div>
             <div>
-              <label className="block text-xs uppercase tracking-wider text-[#57534E] mb-1">{t.common.password}</label>
+              <label className="block text-xs uppercase tracking-wider text-[#57534E] mb-1">Password</label>
               <input
                 type="password"
                 required
@@ -379,7 +377,7 @@ export function AdminDashboardPage() {
               type="submit"
               className="w-full bg-[#1C1917] hover:bg-[#9A7B56] text-[#FAF8F5] text-xs font-medium uppercase tracking-[0.14em] py-3.5 rounded-full transition-colors cursor-pointer"
             >
-              {isKn ? "ಅಟೆಲಿಯರ್ ಸ್ಟುಡಿಯೋ ಪ್ರವೇಶಿಸಿ" : "Enter Atelier Studio"}
+              Enter Atelier Studio
             </button>
           </form>
         </div>
@@ -396,18 +394,16 @@ export function AdminDashboardPage() {
             {user.role.toUpperCase()} · {user.name}
           </p>
           <h1 className="font-editorial text-4xl font-medium text-[#1C1917] mt-1">
-            {t.adminPage.dashboardTitle}
+            Atelier Management Studio
           </h1>
         </div>
 
         {settings && (
           <div className="flex items-center gap-3 bg-[#F3EFE8] border border-[#E6DFD5] px-5 py-3 rounded-2xl">
             <div className="text-xs">
-              <p className="font-medium text-[#1C1917]">{isKn ? "ಹಸ್ತಚಾಲಿತ ಅನುಮೋದನೆ ವಿಧಾನ" : "Manual Approval Mode"}</p>
+              <p className="font-medium text-[#1C1917]">Manual Approval Mode</p>
               <p className="text-[#57534E]">
-                {settings.require_manual_approval
-                  ? isKn ? "ಹೊಸ ಬುಕಿಂಗ್‌ಗಳಿಗೆ ಅನುಮೋದನೆ ಅಗತ್ಯ" : "New bookings require approval"
-                  : isKn ? "ಲಭ್ಯ ಸ್ಲಾಟ್‌ಗಳನ್ನು ಸ್ವಯಂ-ದೃಢೀಕರಿಸಲಾಗುತ್ತಿದೆ" : "Auto-confirming valid slots"}
+                {settings.require_manual_approval ? "New bookings require approval" : "Auto-confirming valid slots"}
               </p>
             </div>
             <button
@@ -419,7 +415,7 @@ export function AdminDashboardPage() {
                   : "bg-[#1C1917] text-[#FAF8F5]"
               }`}
             >
-              {settings.require_manual_approval ? (isKn ? "ಚಾಲನೆ" : "ON") : isKn ? "ಸ್ಥಗಿತ" : "OFF"}
+              {settings.require_manual_approval ? "ON" : "OFF"}
             </button>
           </div>
         )}
@@ -429,12 +425,12 @@ export function AdminDashboardPage() {
       {report && (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
           {[
-            { label: isKn ? "ಇಂದಿನ ಭೇಟಿಗಳು" : "Today's Visits", value: report.kpis.today_appointments },
-            { label: isKn ? "ಒಟ್ಟು ಗ್ರಾಹಕರು" : "Total Clients", value: report.kpis.total_customers },
-            { label: isKn ? "ಮುಂಬರುವ" : "Upcoming", value: report.kpis.upcoming_bookings },
-            { label: isKn ? "ಮಾಸಿಕ ಆದಾಯ" : "Monthly Revenue", value: formatCurrency(report.kpis.monthly_revenue) },
-            { label: isKn ? "ರದ್ದತಿ ದರ" : "Cancellation Rate", value: `${report.kpis.cancellation_rate}%` },
-            { label: isKn ? "ಬಾಕಿ ವಿನಂತಿಗಳು" : "Pending Requests", value: report.kpis.pending_approvals },
+            { label: "Today's Visits", value: report.kpis.today_appointments },
+            { label: "Total Clients", value: report.kpis.total_customers },
+            { label: "Upcoming", value: report.kpis.upcoming_bookings },
+            { label: "Monthly Revenue", value: formatCurrency(report.kpis.monthly_revenue) },
+            { label: "Cancellation Rate", value: `${report.kpis.cancellation_rate}%` },
+            { label: "Pending Requests", value: report.kpis.pending_approvals },
           ].map((kpi) => (
             <div key={kpi.label} className="bg-white border border-[#E6DFD5] rounded-2xl p-5">
               <p className="text-[11px] uppercase tracking-[0.14em] text-[#57534E]">{kpi.label}</p>
@@ -447,11 +443,11 @@ export function AdminDashboardPage() {
       {/* Navigation Tabs */}
       <div className="flex flex-wrap gap-2">
         {[
-          { id: "appointments", label: t.adminPage.tabs.appointments, icon: Calendar },
-          { id: "services", label: t.adminPage.tabs.services, icon: Scissors },
-          { id: "staff", label: t.adminPage.tabs.staff, icon: Clock },
-          { id: "crm", label: t.adminPage.tabs.crm, icon: Users },
-          { id: "reviews", label: t.adminPage.tabs.reviews, icon: BarChart3 },
+          { id: "appointments", label: "Appointments", icon: Calendar },
+          { id: "services", label: "Services", icon: Scissors },
+          { id: "staff", label: "Staff & Schedules", icon: Clock },
+          { id: "crm", label: "Customer CRM", icon: Users },
+          { id: "reviews", label: "Reviews & Reports", icon: BarChart3 },
         ].map((item) => {
           const Icon = item.icon;
           return (

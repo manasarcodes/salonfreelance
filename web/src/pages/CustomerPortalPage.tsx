@@ -13,12 +13,6 @@ import {
 } from "lucide-react";
 import { formatCurrency } from "../config/theme";
 import { useAuth } from "../context/AuthContext";
-import { useLanguage } from "../context/LanguageContext";
-import {
-  translateQuizOption,
-  translateServiceName,
-  translateStaffMember,
-} from "../i18n/translations";
 import { api } from "../lib/api";
 import type {
   AvailableSlot,
@@ -36,7 +30,6 @@ const REWARDS = [
 
 export function CustomerPortalPage() {
   const { user, login, register, loading: authLoading } = useAuth();
-  const { lang, isKn, t } = useLanguage();
   const [searchParams] = useSearchParams();
   const initialTab = searchParams.get("tab") || "appointments";
 
@@ -227,7 +220,7 @@ export function CustomerPortalPage() {
   };
 
   if (authLoading) {
-    return <div className="max-w-4xl mx-auto px-6 py-20 text-center text-sm text-[#57534E]">{t.portalPage.loadingPortal}</div>;
+    return <div className="max-w-4xl mx-auto px-6 py-20 text-center text-sm text-[#57534E]">Loading portal...</div>;
   }
 
   if (!user) {
@@ -236,13 +229,13 @@ export function CustomerPortalPage() {
         <div className="bg-[#FAF7F2] border border-[#3D302C]/15 rounded-3xl p-8 sm:p-10 shadow-sm space-y-6">
           <div className="text-center space-y-2">
             <p className="text-xs uppercase tracking-[0.22em] text-[#C6A77B] font-semibold">
-              {t.portalPage.privateAccess}
+              LUMIÈRE Private Access
             </p>
             <h1 className="font-editorial text-3xl text-[#252321]">
-              {authMode === "login" ? t.portalPage.clientPortalTitle : t.portalPage.createProfileTitle}
+              {authMode === "login" ? "LUMIÈRE Client Portal" : "Create LUMIÈRE Profile"}
             </h1>
             <p className="text-sm text-[#3D302C]/75">
-              {t.portalPage.authSubtitle}
+              Manage Women&apos;s &amp; Men&apos;s appointments, LUMIÈRE Privé rewards, consultation notes, and gift vouchers.
             </p>
           </div>
 
@@ -255,20 +248,20 @@ export function CustomerPortalPage() {
           <form onSubmit={handleAuthSubmit} className="space-y-4">
             {authMode === "register" && (
               <div>
-                <label className="block text-xs uppercase tracking-wider text-[#57534E] mb-1">{t.common.fullName}</label>
+                <label className="block text-xs uppercase tracking-wider text-[#57534E] mb-1">Full Name</label>
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder={isKn ? "ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರು" : "Your full name"}
+                  placeholder="Your full name"
                   className="w-full rounded-xl border border-[#E6DFD5] bg-[#FAF8F5] px-4 py-3 text-sm focus:outline-none focus:border-[#9A7B56]"
                 />
               </div>
             )}
 
             <div>
-              <label className="block text-xs uppercase tracking-wider text-[#57534E] mb-1">{t.common.phone}</label>
+              <label className="block text-xs uppercase tracking-wider text-[#57534E] mb-1">Phone Number</label>
               <input
                 type="tel"
                 required
@@ -280,13 +273,13 @@ export function CustomerPortalPage() {
             </div>
 
             <div>
-              <label className="block text-xs uppercase tracking-wider text-[#57534E] mb-1">{t.common.password}</label>
+              <label className="block text-xs uppercase tracking-wider text-[#57534E] mb-1">Password</label>
               <input
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder={isKn ? "ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ" : "give ur own password"}
+                placeholder="give ur own password"
                 className="w-full rounded-xl border border-[#E6DFD5] bg-[#FAF8F5] px-4 py-3 text-sm focus:outline-none focus:border-[#9A7B56]"
               />
             </div>
@@ -299,7 +292,7 @@ export function CustomerPortalPage() {
                   onChange={(e) => setMarketingConsent(e.target.checked)}
                   className="accent-[#9A7B56]"
                 />
-                {t.portalPage.marketingOptIn}
+                Receive seasonal invitations & loyalty updates
               </label>
             )}
 
@@ -307,7 +300,7 @@ export function CustomerPortalPage() {
               type="submit"
               className="w-full bg-[#252321] hover:bg-[#C6A77B] text-[#F3EDE4] hover:text-[#252321] text-xs font-semibold uppercase tracking-[0.14em] py-4 rounded-full transition-colors cursor-pointer"
             >
-              {authMode === "login" ? t.common.signIn : t.common.createAccount}
+              {authMode === "login" ? "Sign In" : "Create Account"}
             </button>
           </form>
 
@@ -318,7 +311,7 @@ export function CustomerPortalPage() {
                 onClick={() => setAuthMode("register")}
                 className="underline hover:text-[#1C1917] cursor-pointer"
               >
-                {t.portalPage.newGuestLink}
+                New guest? Create your Client Portal account
               </button>
             ) : (
               <button
@@ -326,7 +319,7 @@ export function CustomerPortalPage() {
                 onClick={() => setAuthMode("login")}
                 className="underline hover:text-[#1C1917] cursor-pointer"
               >
-                {t.portalPage.alreadyRegisteredLink}
+                Already registered? Sign in
               </button>
             )}
           </div>
@@ -334,19 +327,19 @@ export function CustomerPortalPage() {
           {/* Demo Credentials Helper */}
           <div className="pt-5 border-t border-[#E6DFD5] space-y-3">
             <p className="text-[11px] uppercase tracking-[0.14em] text-[#9A7B56] text-center font-medium">
-              {t.portalPage.quickDemoClient}
+              Quick Demo Client
             </p>
             <button
               type="button"
               onClick={() => quickFillDemo("9820144120", "ClientPass!23")}
               className="w-full px-3 py-2.5 rounded-xl bg-[#F3EFE8] hover:bg-[#E6DFD5] text-[#1C1917] text-xs font-medium cursor-pointer"
             >
-              {t.portalPage.fillDemoClient}
+              Fill Demo Client (9820144120)
             </button>
             <p className="text-center text-[11px] text-[#57534E]">
-              {t.portalPage.staffOrAdmin}{" "}
+              Staff or Admin?{" "}
               <Link to="/admin" className="underline text-[#9A7B56] hover:text-[#1C1917]">
-                {t.portalPage.signInAtStudio}
+                Sign in at Atelier Studio
               </Link>
             </p>
           </div>
@@ -360,19 +353,19 @@ export function CustomerPortalPage() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#3D302C]/15 pb-6">
         <div>
           <p className="text-xs uppercase tracking-[0.22em] text-[#C6A77B] font-semibold">
-            {t.portalPage.welcomeBack} {user.name}
+            LUMIÈRE Privé · Welcome Back, {user.name}
           </p>
           <h1 className="font-editorial text-4xl font-medium text-[#252321] mt-1">
-            {t.portalPage.clientSanctuary}
+            Client Sanctuary
           </h1>
         </div>
 
         <div className="flex flex-wrap gap-2">
           {[
-            { id: "appointments", label: t.portalPage.tabs.appointments, icon: Calendar },
-            { id: "quiz", label: t.portalPage.tabs.quiz, icon: UserCheck },
-            { id: "loyalty", label: t.portalPage.tabs.loyalty, icon: Award },
-            { id: "gifts", label: t.portalPage.tabs.gifts, icon: Gift },
+            { id: "appointments", label: "Appointments", icon: Calendar },
+            { id: "quiz", label: "Style & Skin Profile", icon: UserCheck },
+            { id: "loyalty", label: "LUMIÈRE Privé", icon: Award },
+            { id: "gifts", label: "Gift Cards", icon: Gift },
           ].map((item) => {
             const Icon = item.icon;
             return (
@@ -396,7 +389,7 @@ export function CustomerPortalPage() {
               to="/admin"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold uppercase tracking-[0.12em] bg-[#C6A77B] text-[#252321]"
             >
-              {t.portalPage.openAdminStudio}
+              Open Admin Studio
             </Link>
           )}
         </div>
@@ -411,20 +404,20 @@ export function CustomerPortalPage() {
           <div className="flex items-center gap-4">
             <img
               src="/images/hero-women.jpg"
-              alt={t.servicesPage.expWomen}
+              alt="Women's Experience"
               className="w-14 h-14 rounded-xl object-cover object-top shrink-0"
             />
             <div>
               <p className="text-[10px] uppercase tracking-[0.2em] text-[#C6A77B] font-semibold">
-                {t.portalPage.forHerSuite}
+                For Her · Ivory Suite
               </p>
               <p className="font-editorial text-xl text-[#252321] group-hover:text-[#3D302C]">
-                {t.portalPage.exploreBookWomen}
+                Explore &amp; Book Women&apos;s Services
               </p>
             </div>
           </div>
           <span className="text-xs font-semibold uppercase tracking-[0.14em] px-4 py-2 rounded-full bg-[#252321] text-[#F3EDE4] group-hover:bg-[#C6A77B] group-hover:text-[#252321] transition-colors shrink-0">
-            {t.portalPage.bookArrow}
+            Book →
           </span>
         </Link>
 
@@ -435,20 +428,20 @@ export function CustomerPortalPage() {
           <div className="flex items-center gap-4">
             <img
               src="/images/hero-men.jpg"
-              alt={t.servicesPage.expMen}
+              alt="Men's Services"
               className="w-14 h-14 rounded-xl object-cover object-top shrink-0"
             />
             <div>
               <p className="text-[10px] uppercase tracking-[0.2em] text-[#C6A77B] font-semibold">
-                {t.portalPage.forHimAtelier}
+                For Him · Espresso Atelier
               </p>
               <p className="font-editorial text-xl text-[#F3EDE4]">
-                {t.portalPage.exploreBookMen}
+                Explore &amp; Book Men&apos;s Services
               </p>
             </div>
           </div>
           <span className="text-xs font-semibold uppercase tracking-[0.14em] px-4 py-2 rounded-full bg-[#C6A77B] text-[#252321] group-hover:bg-[#F3EDE4] transition-colors shrink-0">
-            {t.portalPage.exploreArrow}
+            Explore →
           </span>
         </Link>
       </div>
@@ -469,17 +462,17 @@ export function CustomerPortalPage() {
         <div className="space-y-10">
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="font-editorial text-2xl text-[#1C1917]">{t.portalPage.upcomingReservations}</h2>
+              <h2 className="font-editorial text-2xl text-[#1C1917]">Upcoming Reservations</h2>
               <Link
                 to="/book"
                 className="text-xs font-medium uppercase tracking-[0.14em] bg-[#1C1917] text-[#FAF8F5] px-5 py-2.5 rounded-full hover:bg-[#9A7B56] transition-colors"
               >
-                {t.portalPage.newBooking}
+                + New Booking
               </Link>
             </div>
             {upcoming.length === 0 ? (
               <div className="p-8 rounded-2xl bg-[#F3EFE8] border border-[#E6DFD5] text-sm text-[#57534E]">
-                {t.portalPage.noUpcoming}
+                No upcoming appointments scheduled.
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -491,9 +484,9 @@ export function CustomerPortalPage() {
                           {ap.booking_ref}
                         </span>
                         <h3 className="font-editorial text-xl text-[#1C1917] mt-0.5">
-                          {ap.service_names.map((n) => translateServiceName(n, lang)).join(" + ")}
+                          {ap.service_names.join(" + ")}
                         </h3>
-                        <p className="text-xs text-[#57534E] mt-1">{t.portalPage.withStylist} {translateStaffMember(ap.staff_name, "", "", lang).name}</p>
+                        <p className="text-xs text-[#57534E] mt-1">with {ap.staff_name}</p>
                       </div>
                       <span className="px-3 py-1 rounded-full text-[11px] uppercase tracking-wider bg-[#F3EFE8] text-[#1C1917] font-medium">
                         {ap.status}
@@ -502,7 +495,7 @@ export function CustomerPortalPage() {
 
                     <div className="text-sm text-[#1C1917] flex items-center justify-between pt-2 border-t border-[#E6DFD5]">
                       <span>
-                        {new Date(ap.start_at).toLocaleString(isKn ? "kn-IN" : "en-IN", {
+                        {new Date(ap.start_at).toLocaleString("en-IN", {
                           dateStyle: "medium",
                           timeStyle: "short",
                         })}
@@ -526,14 +519,14 @@ export function CustomerPortalPage() {
                         }}
                         className="inline-flex items-center gap-1.5 text-xs px-3.5 py-2 rounded-full border border-[#E6DFD5] hover:border-[#9A7B56] cursor-pointer"
                       >
-                        <RefreshCw className="w-3.5 h-3.5" /> {t.portalPage.reschedule}
+                        <RefreshCw className="w-3.5 h-3.5" /> Reschedule
                       </button>
                       <button
                         type="button"
                         onClick={() => handleCancelBooking(ap.id)}
                         className="inline-flex items-center gap-1.5 text-xs px-3.5 py-2 rounded-full border border-red-200 text-red-700 hover:bg-red-50 cursor-pointer"
                       >
-                        <XCircle className="w-3.5 h-3.5" /> {t.common.cancel}
+                        <XCircle className="w-3.5 h-3.5" /> Cancel
                       </button>
                     </div>
                   </div>
@@ -543,9 +536,9 @@ export function CustomerPortalPage() {
           </div>
 
           <div className="space-y-4">
-            <h2 className="font-editorial text-2xl text-[#1C1917]">{t.portalPage.visitHistory}</h2>
+            <h2 className="font-editorial text-2xl text-[#1C1917]">Visit History</h2>
             {past.length === 0 ? (
-              <p className="text-sm text-[#57534E]">{t.portalPage.noPast}</p>
+              <p className="text-sm text-[#57534E]">No past appointments yet.</p>
             ) : (
               <div className="space-y-3">
                 {past.map((ap) => (
@@ -556,10 +549,10 @@ export function CustomerPortalPage() {
                     <div>
                       <p className="text-xs font-mono text-[#9A7B56]">{ap.booking_ref}</p>
                       <p className="font-editorial text-lg text-[#1C1917]">
-                        {ap.service_names.map((n) => translateServiceName(n, lang)).join(" + ")} · <span className="text-sm font-sans text-[#57534E]">{translateStaffMember(ap.staff_name, "", "", lang).name}</span>
+                        {ap.service_names.join(" + ")} · <span className="text-sm font-sans text-[#57534E]">{ap.staff_name}</span>
                       </p>
                       <p className="text-xs text-[#57534E] mt-0.5">
-                        {new Date(ap.start_at).toLocaleString(isKn ? "kn-IN" : "en-IN", { dateStyle: "medium", timeStyle: "short" })}
+                        {new Date(ap.start_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
                       </p>
                     </div>
                     <div className="flex items-center gap-3">
@@ -573,7 +566,7 @@ export function CustomerPortalPage() {
                           onClick={() => setReviewTarget(ap)}
                           className="inline-flex items-center gap-1 text-xs font-medium text-[#9A7B56] hover:underline cursor-pointer"
                         >
-                          <Star className="w-3.5 h-3.5" /> {t.portalPage.leaveReview}
+                          <Star className="w-3.5 h-3.5" /> Leave Review
                         </button>
                       )}
                     </div>
@@ -590,43 +583,43 @@ export function CustomerPortalPage() {
         <div className="bg-white border border-[#E6DFD5] rounded-3xl p-8 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="font-editorial text-2xl text-[#1C1917]">{t.portalPage.consultationProfileTitle}</h2>
+              <h2 className="font-editorial text-2xl text-[#1C1917]">Beauty Consultation Profile</h2>
               <p className="text-sm text-[#57534E]">
-                {t.portalPage.consultationProfileSub}
+                Shared privately with your stylist prior to every appointment.
               </p>
             </div>
             <Link
               to="/consultation"
               className="inline-flex items-center gap-2 bg-[#1C1917] text-[#FAF8F5] text-xs uppercase tracking-[0.14em] px-6 py-3 rounded-full"
             >
-              <Sparkles className="w-4 h-4" /> {t.portalPage.updateQuiz}
+              <Sparkles className="w-4 h-4" /> Update Consultation Quiz
             </Link>
           </div>
 
           {quiz && (quiz.hair_type || quiz.skin_type || quiz.desired_look) ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#E6DFD5]">
-                <p className="text-[11px] uppercase tracking-wider text-[#9A7B56]">{t.portalPage.hairType}</p>
-                <p className="font-medium mt-1 text-sm">{quiz.hair_type ? translateQuizOption(quiz.hair_type, lang) : "—"}</p>
+                <p className="text-[11px] uppercase tracking-wider text-[#9A7B56]">Hair Type</p>
+                <p className="font-medium mt-1 text-sm">{quiz.hair_type || "—"}</p>
               </div>
               <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#E6DFD5]">
-                <p className="text-[11px] uppercase tracking-wider text-[#9A7B56]">{t.portalPage.skinType}</p>
-                <p className="font-medium mt-1 text-sm">{quiz.skin_type ? translateQuizOption(quiz.skin_type, lang) : "—"}</p>
+                <p className="text-[11px] uppercase tracking-wider text-[#9A7B56]">Skin Type</p>
+                <p className="font-medium mt-1 text-sm">{quiz.skin_type || "—"}</p>
               </div>
               <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#E6DFD5]">
-                <p className="text-[11px] uppercase tracking-wider text-[#9A7B56]">{t.portalPage.desiredLook}</p>
-                <p className="font-medium mt-1 text-sm">{quiz.desired_look ? translateQuizOption(quiz.desired_look, lang) : "—"}</p>
+                <p className="text-[11px] uppercase tracking-wider text-[#9A7B56]">Desired Look</p>
+                <p className="font-medium mt-1 text-sm">{quiz.desired_look || "—"}</p>
               </div>
               <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#E6DFD5]">
-                <p className="text-[11px] uppercase tracking-wider text-[#9A7B56]">{t.portalPage.concerns}</p>
+                <p className="text-[11px] uppercase tracking-wider text-[#9A7B56]">Concerns</p>
                 <p className="font-medium mt-1 text-sm">
-                  {quiz.concerns.length ? quiz.concerns.map((c) => translateQuizOption(c, lang)).join(", ") : t.portalPage.noneNoted}
+                  {quiz.concerns.length ? quiz.concerns.join(", ") : "None noted"}
                 </p>
               </div>
               {quiz.notes && (
                 <div className="sm:col-span-2 lg:col-span-4 p-4 rounded-2xl bg-[#F3EFE8] text-sm text-[#1C1917]">
                   <strong className="text-xs uppercase tracking-wider text-[#9A7B56] block mb-1">
-                    {t.portalPage.allergiesPrefs}
+                    Allergies & Preferences
                   </strong>
                   {quiz.notes}
                 </div>
@@ -634,7 +627,7 @@ export function CustomerPortalPage() {
             </div>
           ) : (
             <p className="text-sm text-[#57534E]">
-              {t.portalPage.noQuizYet}
+              You haven’t completed your consultation quiz yet. Take 60 seconds to personalize your next visit.
             </p>
           )}
         </div>
@@ -645,21 +638,17 @@ export function CustomerPortalPage() {
         <div className="space-y-8">
           <div className="bg-[#1C1917] text-[#FAF8F5] rounded-3xl p-8 sm:p-10 grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
             <div className="space-y-3">
-              <p className="text-xs uppercase tracking-[0.2em] text-[#9A7B56]">{t.portalPage.privilegeTier}</p>
+              <p className="text-xs uppercase tracking-[0.2em] text-[#9A7B56]">Atelier Privilege Tier</p>
               <h2 className="font-editorial text-4xl">{loyalty.tier}</h2>
               <p className="text-sm text-[#E6DFD5]/80">
                 {loyalty.next_tier
-                  ? isKn
-                    ? `${loyalty.next_tier} ಹಂತವನ್ನು ತಲುಪಲು ${loyalty.points_to_next_tier} ಪಾಯಿಂಟ್‌ಗಳು ಬಾಕಿ ಇವೆ`
-                    : `${loyalty.points_to_next_tier} points away from ${loyalty.next_tier}`
-                  : isKn
-                  ? "ನೀವು ನಮ್ಮ ಅತ್ಯುನ್ನತ ಅಟೆಲಿಯರ್ ಪ್ರೈವೆ ಹಂತವನ್ನು ತಲುಪಿದ್ದೀರಿ."
+                  ? `${loyalty.points_to_next_tier} points away from ${loyalty.next_tier}`
                   : "You have unlocked our highest Atelier Privé tier."}
               </p>
             </div>
             <div className="md:text-right space-y-2">
-              <p className="text-xs uppercase tracking-[0.16em] text-[#E6DFD5]/70">{t.portalPage.availableBalance}</p>
-              <p className="font-editorial text-5xl text-[#9A7B56]">{loyalty.total_points} {t.portalPage.pointsSuffix}</p>
+              <p className="text-xs uppercase tracking-[0.16em] text-[#E6DFD5]/70">Available Balance</p>
+              <p className="font-editorial text-5xl text-[#9A7B56]">{loyalty.total_points} pts</p>
             </div>
           </div>
 
@@ -668,7 +657,7 @@ export function CustomerPortalPage() {
               <div key={r.name} className="bg-white border border-[#E6DFD5] rounded-2xl p-6 flex flex-col justify-between space-y-4">
                 <div>
                   <span className="text-xs uppercase tracking-wider text-[#9A7B56] font-medium">
-                    {r.points} {isKn ? "ಪಾಯಿಂಟ್‌ಗಳು" : "Points"}
+                    {r.points} Points
                   </span>
                   <h3 className="font-editorial text-xl text-[#1C1917] mt-1">{r.name}</h3>
                 </div>
@@ -678,14 +667,14 @@ export function CustomerPortalPage() {
                   onClick={() => handleRedeem(r.points, r.name)}
                   className="w-full bg-[#1C1917] hover:bg-[#9A7B56] text-[#FAF8F5] text-xs font-medium uppercase tracking-[0.12em] py-3 rounded-full transition-colors disabled:opacity-35 cursor-pointer"
                 >
-                  {t.portalPage.redeemReward}
+                  Redeem Reward
                 </button>
               </div>
             ))}
           </div>
 
           <div className="bg-white border border-[#E6DFD5] rounded-2xl p-6 space-y-3">
-            <h3 className="font-editorial text-xl text-[#1C1917]">{t.portalPage.pointsActivity}</h3>
+            <h3 className="font-editorial text-xl text-[#1C1917]">Points Activity</h3>
             <div className="divide-y divide-[#E6DFD5]">
               {loyalty.entries.map((e) => (
                 <div key={e.id} className="py-3 flex items-center justify-between text-sm">
@@ -694,11 +683,11 @@ export function CustomerPortalPage() {
                       {e.transaction_type} · {e.reference_id}
                     </p>
                     <p className="text-xs text-[#57534E]">
-                      {new Date(e.created_at).toLocaleDateString(isKn ? "kn-IN" : "en-IN")}
+                      {new Date(e.created_at).toLocaleDateString("en-IN")}
                     </p>
                   </div>
                   <span className={`font-medium ${e.points >= 0 ? "text-emerald-700" : "text-[#9A7B56]"}`}>
-                    {e.points >= 0 ? `+${e.points}` : e.points} {t.portalPage.pointsSuffix}
+                    {e.points >= 0 ? `+${e.points}` : e.points} pts
                   </span>
                 </div>
               ))}
@@ -712,10 +701,10 @@ export function CustomerPortalPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-5 space-y-6">
             <form onSubmit={handlePurchaseGiftCard} className="bg-white border border-[#E6DFD5] rounded-3xl p-7 space-y-4">
-              <h2 className="font-editorial text-2xl text-[#1C1917]">{t.portalPage.sendGiftCard}</h2>
+              <h2 className="font-editorial text-2xl text-[#1C1917]">Send a Digital Gift Card</h2>
               <div>
                 <label className="block text-xs uppercase tracking-wider text-[#57534E] mb-1">
-                  {t.portalPage.recipientEmail}
+                  Recipient Email
                 </label>
                 <input
                   type="email"
@@ -728,7 +717,7 @@ export function CustomerPortalPage() {
               </div>
               <div>
                 <label className="block text-xs uppercase tracking-wider text-[#57534E] mb-1">
-                  {t.portalPage.valueLabel} ({formatCurrency(gcAmount)})
+                  Value ({formatCurrency(gcAmount)})
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   {[1000, 2500, 5000].map((amt) => (
@@ -751,12 +740,12 @@ export function CustomerPortalPage() {
                 type="submit"
                 className="w-full bg-[#9A7B56] hover:bg-[#7E6242] text-[#FAF8F5] text-xs font-medium uppercase tracking-[0.14em] py-3.5 rounded-full transition-colors cursor-pointer"
               >
-                {t.portalPage.issueGiftVoucher}
+                Issue Gift Voucher
               </button>
             </form>
 
             <form onSubmit={handleCheckBalance} className="bg-[#F3EFE8] border border-[#E6DFD5] rounded-3xl p-7 space-y-3">
-              <h3 className="font-editorial text-xl text-[#1C1917]">{t.portalPage.checkVoucherBalance}</h3>
+              <h3 className="font-editorial text-xl text-[#1C1917]">Check Voucher Balance</h3>
               <div className="flex gap-2">
                 <input
                   type="text"
@@ -769,7 +758,7 @@ export function CustomerPortalPage() {
                   type="submit"
                   className="px-5 py-2.5 rounded-xl bg-[#1C1917] text-[#FAF8F5] text-xs uppercase tracking-wider cursor-pointer"
                 >
-                  {t.portalPage.check}
+                  Check
                 </button>
               </div>
               {gcCheckResult && <p className="text-xs text-[#1C1917] font-medium">{gcCheckResult}</p>}
@@ -777,10 +766,10 @@ export function CustomerPortalPage() {
           </div>
 
           <div className="lg:col-span-7 space-y-4">
-            <h2 className="font-editorial text-2xl text-[#1C1917]">{t.portalPage.yourDigitalVouchers}</h2>
+            <h2 className="font-editorial text-2xl text-[#1C1917]">Your Digital Vouchers</h2>
             {giftCards.length === 0 ? (
               <div className="p-8 rounded-2xl bg-[#F3EFE8] border border-[#E6DFD5] text-sm text-[#57534E]">
-                {t.portalPage.noVouchers}
+                No gift vouchers purchased or received yet.
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -788,21 +777,21 @@ export function CustomerPortalPage() {
                   <div key={gc.id} className="bg-[#1C1917] text-[#FAF8F5] rounded-2xl p-6 space-y-4">
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] uppercase tracking-[0.18em] text-[#9A7B56]">
-                        {t.portalPage.atelierGiftCard}
+                        Atelier Gift Card
                       </span>
                       <span className="font-mono text-xs bg-[#292421] px-2.5 py-1 rounded">
                         {gc.code}
                       </span>
                     </div>
                     <div>
-                      <p className="text-xs text-[#E6DFD5]/70">{t.portalPage.remainingBalance}</p>
+                      <p className="text-xs text-[#E6DFD5]/70">Remaining Balance</p>
                       <p className="font-editorial text-3xl text-[#FAF8F5]">
                         {formatCurrency(gc.remaining_balance)}
                       </p>
                     </div>
                     <div className="text-xs text-[#E6DFD5]/70 pt-2 border-t border-[#2E2925] flex justify-between">
-                      <span>{t.portalPage.forLabel} {gc.recipient_email}</span>
-                      <span>{t.portalPage.expLabel} {new Date(gc.expires_at).toLocaleDateString(isKn ? "kn-IN" : "en-IN")}</span>
+                      <span>For: {gc.recipient_email}</span>
+                      <span>Exp: {new Date(gc.expires_at).toLocaleDateString("en-IN")}</span>
                     </div>
                   </div>
                 ))}
@@ -817,11 +806,11 @@ export function CustomerPortalPage() {
         <div className="fixed inset-0 z-50 bg-[#1C1917]/50 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white border border-[#E6DFD5] rounded-3xl max-w-md w-full p-7 space-y-5">
             <h3 className="font-editorial text-2xl text-[#1C1917]">
-              {t.portalPage.reschedule} {rescheduleTarget.booking_ref}
+              Reschedule {rescheduleTarget.booking_ref}
             </h3>
             <div>
               <label className="block text-xs uppercase tracking-wider text-[#57534E] mb-1.5">
-                {isKn ? "ಹೊಸ ದಿನಾಂಕವನ್ನು ಆಯ್ಕೆಮಾಡಿ" : "Select New Date"}
+                Select New Date
               </label>
               <input
                 type="date"
@@ -852,7 +841,7 @@ export function CustomerPortalPage() {
                 onClick={() => setRescheduleTarget(null)}
                 className="px-5 py-2.5 rounded-full text-xs uppercase tracking-wider border border-[#E6DFD5] cursor-pointer"
               >
-                {t.common.cancel}
+                Cancel
               </button>
               <button
                 type="button"
@@ -860,7 +849,7 @@ export function CustomerPortalPage() {
                 onClick={handleConfirmReschedule}
                 className="px-6 py-2.5 rounded-full text-xs uppercase tracking-wider bg-[#1C1917] text-[#FAF8F5] disabled:opacity-40 cursor-pointer"
               >
-                {t.portalPage.confirmReschedule}
+                Save New Time
               </button>
             </div>
           </div>
@@ -874,7 +863,7 @@ export function CustomerPortalPage() {
             onSubmit={handleSubmitReview}
             className="bg-white border border-[#E6DFD5] rounded-3xl max-w-md w-full p-7 space-y-5"
           >
-            <h3 className="font-editorial text-2xl text-[#1C1917]">{t.portalPage.reviewModalTitle}</h3>
+            <h3 className="font-editorial text-2xl text-[#1C1917]">Share Your Experience</h3>
             <div className="flex gap-2">
               {[1, 2, 3, 4, 5].map((n) => (
                 <button
@@ -895,7 +884,7 @@ export function CustomerPortalPage() {
               rows={4}
               value={reviewComment}
               onChange={(e) => setReviewComment(e.target.value)}
-              placeholder={isKn ? "ನಿಮ್ಮ ಭೇಟಿಯ ಅನುಭವವನ್ನು ತಿಳಿಸಿ..." : "Tell us about your visit..."}
+              placeholder="Tell us about your visit..."
               className="w-full rounded-xl border border-[#E6DFD5] p-3 text-sm"
             />
             <label className="flex items-center gap-2 text-xs text-[#57534E] cursor-pointer">
@@ -905,7 +894,7 @@ export function CustomerPortalPage() {
                 onChange={(e) => setReviewConsentGallery(e.target.checked)}
                 className="accent-[#9A7B56]"
               />
-              {t.portalPage.consentGalleryLabel}
+              I consent to featuring my review in the Atelier Gallery
             </label>
             <div className="flex justify-end gap-3">
               <button
@@ -913,13 +902,13 @@ export function CustomerPortalPage() {
                 onClick={() => setReviewTarget(null)}
                 className="px-5 py-2.5 rounded-full text-xs uppercase tracking-wider border border-[#E6DFD5] cursor-pointer"
               >
-                {t.common.close}
+                Close
               </button>
               <button
                 type="submit"
                 className="px-6 py-2.5 rounded-full text-xs uppercase tracking-wider bg-[#1C1917] text-[#FAF8F5] cursor-pointer"
               >
-                {t.portalPage.submitReview}
+                Submit Review
               </button>
             </div>
           </form>
