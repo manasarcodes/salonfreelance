@@ -330,7 +330,7 @@ export function CustomerPortalPage() {
                 required
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="+91 98201 44120"
+                placeholder="Enter your phone number"
                 className="w-full rounded-xl border border-[#E2D8CD] bg-white px-4 py-3 text-sm focus:outline-none focus:border-[#C6A77B]"
               />
             </div>
@@ -342,7 +342,7 @@ export function CustomerPortalPage() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
+                placeholder="Create your own password"
                 className="w-full rounded-xl border border-[#E2D8CD] bg-white px-4 py-3 text-sm focus:outline-none focus:border-[#C6A77B]"
               />
             </div>
