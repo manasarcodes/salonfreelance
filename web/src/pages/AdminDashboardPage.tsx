@@ -519,7 +519,7 @@ export function AdminDashboardPage() {
   if (authLoading) {
     return (
       <div className="min-h-screen bg-[#F3EDE4] flex items-center justify-center text-sm text-[#6B5D54]">
-        Loading LUMIÈRE Atelier Studio...
+        Loading Admin Portal...
       </div>
     );
   }
@@ -537,7 +537,7 @@ export function AdminDashboardPage() {
               LUMIÈRE · Role-Protected Access
             </p>
             <h1 className="font-editorial text-3xl sm:text-4xl text-[#252321]">
-              Admin &amp; Specialist Portal
+              Admin Portal
             </h1>
             <p className="text-xs sm:text-sm text-[#6B5D54]">
               Sign in as Salon Owner / Admin or as a Stylist / Specialist to view and manage linked client appointments.
@@ -579,7 +579,7 @@ export function AdminDashboardPage() {
               type="submit"
               className="w-full bg-[#252321] hover:bg-[#C6A77B] text-[#F3EDE4] hover:text-[#252321] text-xs font-semibold uppercase tracking-[0.16em] py-4 rounded-full transition-colors cursor-pointer"
             >
-              Enter LUMIÈRE Atelier Studio
+              Enter Admin Portal
             </button>
           </form>
 

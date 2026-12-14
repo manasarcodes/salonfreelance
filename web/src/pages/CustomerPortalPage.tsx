@@ -39,26 +39,26 @@ import type {
 } from "../types/salon";
 
 type Tab =
-  | "My Dashboard"
+  | "Client Dashboard"
   | "Book an Appointment"
   | "My Appointments"
   | "Booking History"
   | "My Payments"
   | "My Profile"
-  | "My Favourite Stylist"
+  | "Favourite Stylist"
   | "Loyalty Rewards"
   | "Offers & Discounts"
   | "Notifications"
   | "Help & Support";
 
 const LINKS: { label: Tab; icon: typeof LayoutDashboard }[] = [
-  { label: "My Dashboard", icon: LayoutDashboard },
+  { label: "Client Dashboard", icon: LayoutDashboard },
   { label: "Book an Appointment", icon: Plus },
   { label: "My Appointments", icon: CalendarDays },
   { label: "Booking History", icon: Clock3 },
   { label: "My Payments", icon: WalletCards },
   { label: "My Profile", icon: UserRound },
-  { label: "My Favourite Stylist", icon: Heart },
+  { label: "Favourite Stylist", icon: Heart },
   { label: "Loyalty Rewards", icon: Award },
   { label: "Offers & Discounts", icon: Gift },
   { label: "Notifications", icon: Bell },
@@ -71,6 +71,14 @@ const REWARDS = [
   { name: "Complimentary Atelier Nail Care", points: 400 },
 ];
 
+const BOOKING_NOTIFICATION_COPY: Record<Booking["status"], string> = {
+  pending: "Your booking is awaiting confirmation.",
+  confirmed: "Your appointment is confirmed.",
+  completed: "Your appointment has been completed.",
+  cancelled: "Your appointment was cancelled.",
+  no_show: "Your appointment was marked as a no-show.",
+};
+
 export function CustomerPortalPage() {
   const { user, login, register, logout, loading: authLoading } = useAuth();
   const [searchParams] = useSearchParams();
@@ -81,7 +89,7 @@ export function CustomerPortalPage() {
     if (initialTabParam === "loyalty") return "Loyalty Rewards";
     if (initialTabParam === "quiz") return "My Profile";
     if (initialTabParam === "book") return "Book an Appointment";
-    return "My Dashboard";
+    return "Client Dashboard";
   });
   const [mobile, setMobile] = useState(false);
   const [toast, setToast] = useState("");
@@ -102,6 +110,7 @@ export function CustomerPortalPage() {
   const [quiz, setQuiz] = useState<ConsultationQuizResponse | null>(null);
   const [services, setServices] = useState<Service[]>([]);
   const [staff, setStaff] = useState<StaffMember[]>([]);
+  const [favoriteStaffId, setFavoriteStaffId] = useState<number | null>(null);
 
   // Reschedule modal
   const [rescheduleTarget, setRescheduleTarget] = useState<Booking | null>(null);
@@ -152,6 +161,19 @@ export function CustomerPortalPage() {
     if (user) {
       loadPortalData();
     }
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) {
+      setFavoriteStaffId(null);
+      return;
+    }
+
+    const savedId = localStorage.getItem(`salon_favorite_stylist_${user.id}`);
+    const parsedId = savedId ? Number(savedId) : null;
+    setFavoriteStaffId(
+      parsedId !== null && Number.isInteger(parsedId) && parsedId > 0 ? parsedId : null
+    );
   }, [user]);
 
   useEffect(() => {
@@ -230,6 +252,27 @@ export function CustomerPortalPage() {
       notify(`Redeemed "${rewardName}" for ${points} points!`);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Redemption failed");
+    }
+  };
+
+  const handleToggleFavoriteStylist = (staffId: number) => {
+    if (!user) return;
+
+    const key = `salon_favorite_stylist_${user.id}`;
+    setErrorMsg("");
+    try {
+      if (favoriteStaffId === staffId) {
+        localStorage.removeItem(key);
+        setFavoriteStaffId(null);
+        notify("Favourite stylist removed.");
+        return;
+      }
+
+      localStorage.setItem(key, String(staffId));
+      setFavoriteStaffId(staffId);
+      notify("Favourite stylist saved.");
+    } catch {
+      setErrorMsg("Could not save your favourite stylist in this browser. Please try again.");
     }
   };
 
@@ -403,9 +446,9 @@ export function CustomerPortalPage() {
               Fill Demo Client (9820144120)
             </button>
             <p className="text-center text-[11px] text-[#6B5D54]">
-              Salon Owner or Specialist?{" "}
+              Salon team?{" "}
               <Link to="/admin" className="underline text-[#9A7B56] hover:text-[#252321] font-medium">
-                Open Admin &amp; Specialist Portal
+                Open Admin Portal
               </Link>
             </p>
           </div>
@@ -420,6 +463,13 @@ export function CustomerPortalPage() {
     .join("")
     .slice(0, 2)
     .toUpperCase();
+  const favoriteStylist = staff.find((member) => member.id === favoriteStaffId) ?? null;
+  const recentHistory = [...past]
+    .sort((a, b) => new Date(b.start_at).getTime() - new Date(a.start_at).getTime())
+    .slice(0, 3);
+  const recentNotifications = [...bookings]
+    .sort((a, b) => new Date(b.start_at).getTime() - new Date(a.start_at).getTime())
+    .slice(0, 8);
 
   return (
     <div className="min-h-screen bg-[#F3EDE4] text-[#252321] flex">
@@ -453,7 +503,7 @@ export function CustomerPortalPage() {
         </div>
 
         <div className="px-5 py-5 flex-1 overflow-y-auto">
-          <p className="text-[9px] tracking-[.22em] text-white/35 mb-3">YOUR ATELIER</p>
+          <p className="text-[9px] tracking-[.22em] text-white/35 mb-3">CLIENT MENU</p>
           {LINKS.map((item) => (
             <button
               key={item.label}
@@ -569,7 +619,7 @@ export function CustomerPortalPage() {
                 onClick={() => setActive("Book an Appointment")}
                 className="bg-[#252321] hover:bg-[#C6A77B] text-[#F3EDE4] hover:text-[#252321] rounded-full px-5 py-3 text-xs font-semibold inline-flex gap-2 items-center transition-colors cursor-pointer"
               >
-                <Plus size={15} /> Book an appointment
+                <Plus size={15} /> Quick Book Appointment
               </button>
             </div>
           </div>
@@ -580,8 +630,8 @@ export function CustomerPortalPage() {
             </div>
           )}
 
-          {/* TAB: MY DASHBOARD */}
-          {active === "My Dashboard" && (
+          {/* TAB: CLIENT DASHBOARD */}
+          {active === "Client Dashboard" && (
             <>
               <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
                 <div className="col-span-2 bg-[#3D302C] text-[#F3EDE4] rounded-[24px] p-6 min-h-[178px] relative overflow-hidden">
@@ -745,22 +795,107 @@ export function CustomerPortalPage() {
                     </div>
                     <Gift size={19} className="text-[#9A7B56]" />
                   </div>
-                  <div className="rounded-2xl bg-[#E6D6D0] p-4 mt-6">
-                    <p className="text-[10px] uppercase tracking-[.14em] text-[#8D6A45]">
-                      Gift Card Demo
-                    </p>
-                    <p className="font-editorial text-xl mt-2">GFT-LUXE-2026</p>
-                    <p className="text-xs text-[#6B5D54] mt-1">
-                      Redeemable across Women&apos;s &amp; Men&apos;s services at checkout
-                    </p>
-                  </div>
+                  {SALON_THEME.offers.slice(0, 1).map((offer) => (
+                    <div key={offer.title} className="rounded-2xl bg-[#E6D6D0] p-4 mt-6">
+                      <p className="text-[10px] uppercase tracking-[.14em] text-[#8D6A45]">
+                        {offer.tag}
+                      </p>
+                      <p className="font-editorial text-xl mt-2">{offer.title}</p>
+                      <p className="text-xs text-[#6B5D54] mt-1">{offer.subtitle}</p>
+                    </div>
+                  ))}
                   <button
                     type="button"
-                    onClick={() => setActive("Offers & Discounts")}
+                    onClick={() =>
+                      setActive(SALON_THEME.offers[0]?.ctaPath === "/book"
+                        ? "Book an Appointment"
+                        : "Offers & Discounts")
+                    }
                     className="text-xs text-[#8D6A45] mt-5 cursor-pointer"
                   >
-                    Manage gift cards &amp; offers →
+                    {SALON_THEME.offers[0]?.ctaLabel || "Browse offers"}
                   </button>
+                </section>
+              </div>
+
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                <section className="bg-white/75 border border-[#E2D8CD] rounded-[24px] p-5 sm:p-6">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-[11px] uppercase tracking-[.16em] text-[#8E7968]">
+                        Your visits
+                      </p>
+                      <h3 className="font-editorial text-2xl mt-1">Booking History</h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActive("Booking History")}
+                      className="text-xs text-[#8D6A45] hover:underline cursor-pointer"
+                    >
+                      View all
+                    </button>
+                  </div>
+                  {recentHistory.length > 0 ? (
+                    <div className="mt-4 divide-y divide-[#EEE6DE]">
+                      {recentHistory.map((booking) => (
+                        <div key={booking.id} className="py-3 first:pt-0 last:pb-0">
+                          <p className="text-sm font-medium">{booking.service_names.join(" + ")}</p>
+                          <p className="text-xs text-[#8E7968] mt-1">
+                            {new Date(booking.start_at).toLocaleDateString("en-IN")} · {booking.staff_name}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-[#6B5D54] mt-4">
+                      Your completed and previous appointments will appear here.
+                    </p>
+                  )}
+                </section>
+
+                <section className="bg-white/75 border border-[#E2D8CD] rounded-[24px] p-5 sm:p-6">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-[11px] uppercase tracking-[.16em] text-[#8E7968]">
+                        Your preferred specialist
+                      </p>
+                      <h3 className="font-editorial text-2xl mt-1">Favourite Stylist</h3>
+                    </div>
+                    <Heart size={19} className="text-[#9A7B56]" />
+                  </div>
+                  {favoriteStylist ? (
+                    <div className="flex items-center gap-4 mt-5">
+                      <img
+                        src={favoriteStylist.avatar_url || "/images/stylist-1.jpg"}
+                        alt={favoriteStylist.name}
+                        className="w-16 h-16 rounded-2xl object-cover"
+                      />
+                      <div className="min-w-0">
+                        <p className="font-medium">{favoriteStylist.name}</p>
+                        <p className="text-xs text-[#8E7968] mt-1">{favoriteStylist.specialty}</p>
+                        <button
+                          type="button"
+                          onClick={() => setActive("Favourite Stylist")}
+                          className="text-xs text-[#8D6A45] mt-2 hover:underline cursor-pointer"
+                        >
+                          Manage favourite
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-sm text-[#6B5D54] mt-4">
+                      Choose a stylist you love and keep them close for your next visit.
+                    </p>
+                  )}
+                  {!favoriteStylist && (
+                    <button
+                      type="button"
+                      onClick={() => setActive("Favourite Stylist")}
+                      className="text-xs text-[#8D6A45] mt-3 hover:underline cursor-pointer"
+                    >
+                      Choose a favourite
+                    </button>
+                  )}
                 </section>
               </div>
             </>
@@ -916,6 +1051,16 @@ export function CustomerPortalPage() {
           {/* TAB: MY PROFILE */}
           {active === "My Profile" && (
             <div className="bg-white/85 border border-[#E2D8CD] rounded-[24px] p-7 space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="p-4 rounded-2xl bg-[#F3EDE4]">
+                  <p className="text-[11px] uppercase tracking-wider text-[#9A7B56]">Name</p>
+                  <p className="font-medium mt-1 text-sm">{user.name}</p>
+                </div>
+                <div className="p-4 rounded-2xl bg-[#F3EDE4]">
+                  <p className="text-[11px] uppercase tracking-wider text-[#9A7B56]">Email</p>
+                  <p className="font-medium mt-1 text-sm">{user.email}</p>
+                </div>
+              </div>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h3 className="font-editorial text-2xl">Style &amp; Consultation Profile</h3>
@@ -959,8 +1104,8 @@ export function CustomerPortalPage() {
             </div>
           )}
 
-          {/* TAB: MY FAVOURITE STYLIST */}
-          {active === "My Favourite Stylist" && (
+          {/* TAB: FAVOURITE STYLIST */}
+          {active === "Favourite Stylist" && (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {staff.map((member) => (
                 <div
@@ -982,12 +1127,26 @@ export function CustomerPortalPage() {
                       <h3 className="font-editorial text-2xl mt-1">{member.name}</h3>
                       <p className="text-xs text-[#6B5D54] mt-1">{member.specialty}</p>
                     </div>
-                    <Link
-                      to={`/book?experience=${member.gender === "male" ? "men" : "women"}&stylist=${member.id}`}
-                      className="text-center bg-[#252321] hover:bg-[#C6A77B] text-[#F3EDE4] hover:text-[#252321] text-xs font-semibold uppercase tracking-[0.14em] py-3 rounded-full transition-colors"
-                    >
-                      Book with {member.name.split(" ")[0]}
-                    </Link>
+                    <div className="space-y-2">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleFavoriteStylist(member.id)}
+                        className={`w-full inline-flex justify-center items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] py-3 rounded-full border transition-colors cursor-pointer ${
+                          favoriteStaffId === member.id
+                            ? "bg-[#F4E5DF] text-[#9C665A] border-[#E2C8BE]"
+                            : "border-[#D8CBBE] text-[#6B5D54]"
+                        }`}
+                      >
+                        <Heart size={14} fill={favoriteStaffId === member.id ? "currentColor" : "none"} />
+                        {favoriteStaffId === member.id ? "Remove Favourite" : "Set as Favourite"}
+                      </button>
+                      <Link
+                        to={`/book?experience=${member.gender === "male" ? "men" : "women"}&stylist=${member.id}`}
+                        className="text-center block bg-[#252321] hover:bg-[#C6A77B] text-[#F3EDE4] hover:text-[#252321] text-xs font-semibold uppercase tracking-[0.14em] py-3 rounded-full transition-colors"
+                      >
+                        Book with {member.name.split(" ")[0]}
+                      </Link>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -1044,6 +1203,29 @@ export function CustomerPortalPage() {
           {/* TAB: OFFERS & DISCOUNTS (GIFT CARDS) */}
           {active === "Offers & Discounts" && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div className="lg:col-span-12 grid grid-cols-1 md:grid-cols-2 gap-4">
+                {SALON_THEME.offers.map((offer) => (
+                  <article
+                    key={offer.title}
+                    className="bg-[#252321] text-[#F3EDE4] rounded-[24px] p-6 flex flex-col items-start"
+                  >
+                    <p className="text-[10px] uppercase tracking-[.16em] text-[#C6A77B]">
+                      {offer.tag}
+                    </p>
+                    <h3 className="font-editorial text-2xl mt-2">{offer.title}</h3>
+                    <p className="text-sm text-white/70 mt-2 flex-1">{offer.subtitle}</p>
+                    {offer.code && (
+                      <p className="text-xs font-mono text-[#C6A77B] mt-3">{offer.code}</p>
+                    )}
+                    <Link
+                      to={offer.ctaPath}
+                      className="inline-flex mt-5 bg-[#C6A77B] text-[#252321] rounded-full px-5 py-2.5 text-xs font-semibold"
+                    >
+                      {offer.ctaLabel}
+                    </Link>
+                  </article>
+                ))}
+              </div>
               <div className="lg:col-span-5 space-y-5">
                 <form
                   onSubmit={handlePurchaseGiftCard}
@@ -1125,17 +1307,78 @@ export function CustomerPortalPage() {
             </div>
           )}
 
-          {/* TAB: NOTIFICATIONS & HELP */}
-          {(active === "Notifications" || active === "Help & Support") && (
+          {/* TAB: NOTIFICATIONS */}
+          {active === "Notifications" && (
             <div className="bg-white/85 border border-[#E2D8CD] rounded-[24px] p-7 space-y-4">
-              <h3 className="font-editorial text-2xl">{active}</h3>
-              <p className="text-sm text-[#6B5D54]">
-                Concierge Phone: {SALON_THEME.contact.phone} · WhatsApp: {SALON_THEME.contact.whatsapp} ·{" "}
-                {SALON_THEME.contact.email}
-              </p>
-              <p className="text-xs text-[#8E7968]">
-                {SALON_THEME.contact.addressLine1}, {SALON_THEME.contact.addressLine2}
-              </p>
+              <div>
+                <p className="text-[11px] uppercase tracking-[.16em] text-[#8E7968]">Your account updates</p>
+                <h3 className="font-editorial text-2xl mt-1">Notifications</h3>
+              </div>
+              {recentNotifications.length > 0 ? (
+                <div className="divide-y divide-[#EEE6DE]">
+                  {recentNotifications.map((booking) => (
+                    <article key={booking.id} className="py-4 first:pt-0 last:pb-0">
+                      <div className="flex flex-wrap justify-between gap-2">
+                          <p className="text-sm font-medium">
+                            {BOOKING_NOTIFICATION_COPY[booking.status]} ({booking.booking_ref})
+                          </p>
+                        <span className="text-[10px] uppercase text-[#8D6A45]">{booking.status}</span>
+                      </div>
+                      <p className="text-xs text-[#6B5D54] mt-1">
+                        {booking.service_names.join(" + ")} · {new Date(booking.start_at).toLocaleDateString("en-IN")}
+                      </p>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-[#6B5D54]">You&apos;re all caught up. New appointment updates will appear here.</p>
+              )}
+            </div>
+          )}
+
+          {/* TAB: HELP & SUPPORT */}
+          {active === "Help & Support" && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <section className="bg-white/85 border border-[#E2D8CD] rounded-[24px] p-7 space-y-4">
+                <p className="text-[11px] uppercase tracking-[.16em] text-[#8E7968]">We&apos;re here to help</p>
+                <h3 className="font-editorial text-2xl">Contact the Concierge</h3>
+                <a className="block text-sm text-[#6B5D54] hover:text-[#9A7B56]" href={`tel:${SALON_THEME.contact.phone}`}>
+                  Phone: {SALON_THEME.contact.phone}
+                </a>
+                <a
+                  className="block text-sm text-[#6B5D54] hover:text-[#9A7B56]"
+                  href={`https://wa.me/${SALON_THEME.contact.whatsapp.replace(/\D/g, "")}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  WhatsApp: {SALON_THEME.contact.whatsapp}
+                </a>
+                <a className="block text-sm text-[#6B5D54] hover:text-[#9A7B56]" href={`mailto:${SALON_THEME.contact.email}`}>
+                  Email: {SALON_THEME.contact.email}
+                </a>
+                <p className="text-xs text-[#8E7968]">
+                  {SALON_THEME.contact.addressLine1}, {SALON_THEME.contact.addressLine2}
+                </p>
+              </section>
+              <section className="bg-white/85 border border-[#E2D8CD] rounded-[24px] p-7 space-y-4">
+                <p className="text-[11px] uppercase tracking-[.16em] text-[#8E7968]">Quick answers</p>
+                <h3 className="font-editorial text-2xl">Help &amp; Support</h3>
+                <div>
+                  <p className="text-sm font-medium">How do I change an appointment?</p>
+                  <p className="text-xs text-[#6B5D54] mt-1">Open My Appointments and choose Reschedule on the booking.</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium">Where can I see past visits?</p>
+                  <p className="text-xs text-[#6B5D54] mt-1">Your completed appointments are available under Booking History.</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium">How do loyalty rewards work?</p>
+                  <p className="text-xs text-[#6B5D54] mt-1">View your current points and available rewards in Loyalty Rewards.</p>
+                </div>
+                <Link to="/book" className="inline-flex text-xs text-[#8D6A45] underline underline-offset-4">
+                  Book an appointment
+                </Link>
+              </section>
             </div>
           )}
         </div>
