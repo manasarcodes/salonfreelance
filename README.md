@@ -60,12 +60,6 @@ cd backend && .venv/Scripts/python.exe -m pytest -v
 npm run typecheck
 ```
 
-## Video Gallery Media
-
-The public Photo Gallery and Video Gallery are available under the home page's Gallery section. Staff and admins manage video uploads, YouTube links, Instagram links, publication status, featured placement, and display order at **Admin → Gallery Management → Video Gallery**. Uploaded MP4/WebM files and custom thumbnails are stored under `VIDEO_MEDIA_DIR` (default: `backend/media/video-gallery`); set this to a persistent directory in production. Docker Compose mounts a named `salon_media` volume at `/app/media`.
-
-The default filesystem storage requires a persistent writable volume. Vercel's serverless filesystem is ephemeral and is not suitable for retaining uploaded videos; use a persistent filesystem or object-storage adapter before enabling direct uploads on that deployment.
-
 ## Seeded Demo Accounts
 - **Admin:** `admin@atelierbeauty.in` / `AtelierAdmin!23`
 - **Stylist:** `ananya@atelierbeauty.in` / `StylistPass!23`
