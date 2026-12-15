@@ -17,6 +17,7 @@ from app.models.salon import (
     StaffService,
     User,
 )
+from app.models.video_gallery import VideoGalleryItem
 
 __all__ = [
     "User",
@@ -36,4 +37,5 @@ __all__ = [
     "CancellationPolicy",
     "NotificationLog",
     "SalonSetting",
+    "VideoGalleryItem",
 ]
