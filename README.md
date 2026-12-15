@@ -66,12 +66,6 @@ npm run typecheck
 - **Client:** `riya@client.in` / `ClientPass!23`
 - **Sample Gift Card:** `GFT-LUXE-2026` (₹2,500)
 
-## Public Photo & Video Gallery
-
-The home page Gallery section keeps the consent-based photo gallery and adds a separate Video Gallery tab. Published videos are loaded from `GET /api/video-gallery` with category filtering and page-based loading. Admins manage uploads, YouTube links, Instagram Reel links, thumbnails, publication, featured status, and display order under **Admin Portal → Gallery Management → Video Gallery**.
-
-Uploaded MP4/WebM files and image thumbnails are stored in `backend/media/video-gallery`. Keep this directory on persistent writable storage for deployments. Admin endpoints require an admin account; the public list returns published entries only.
-
 
 ## Deploy the Web + API Together on Vercel
 

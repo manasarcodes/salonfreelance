@@ -44,7 +44,7 @@ html[lang="kn"] [class*="tracking-"] {
 @keyframes fadeSlideUp {
   from {
     opacity: 0;
-    transform: translateY(-14px);
+    transform: translateY(14px);
   }
   to {
     opacity: 1;
