@@ -14,7 +14,6 @@ import {
   Sparkles,
   Star,
 } from "lucide-react";
-import { VideoGallery } from "../components/VideoGallery";
 import { SALON_THEME, formatCurrency } from "../config/theme";
 import { useLanguage } from "../context/LanguageContext";
 import {
@@ -144,7 +143,6 @@ export function HomePage() {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [hoveredSide, setHoveredSide] = useState<"women" | "men" | null>(null);
   const [galleryCategory, setGalleryCategory] = useState("All");
-  const [galleryTab, setGalleryTab] = useState<"photos" | "videos">("photos");
   const [showBeforeIds, setShowBeforeIds] = useState<Record<number, boolean>>({});
 
   useEffect(() => {
@@ -658,37 +656,8 @@ export function HomePage() {
                 {t.home.galleryTitle}
               </h2>
             </div>
-          </div>
 
-          <div className="mb-8 flex gap-2 border-b border-[#C6A77B]/20">
-            <button
-              type="button"
-              onClick={() => setGalleryTab("photos")}
-              aria-selected={galleryTab === "photos"}
-              className={`border-b-2 px-4 py-3 text-xs uppercase tracking-[0.14em] transition-colors ${
-                galleryTab === "photos"
-                  ? "border-[#C6A77B] text-[#C6A77B]"
-                  : "border-transparent text-[#F3EDE4]/65 hover:text-[#F3EDE4]"
-              }`}
-            >
-              {t.home.photoGalleryTab}
-            </button>
-            <button
-              type="button"
-              onClick={() => setGalleryTab("videos")}
-              aria-selected={galleryTab === "videos"}
-              className={`border-b-2 px-4 py-3 text-xs uppercase tracking-[0.14em] transition-colors ${
-                galleryTab === "videos"
-                  ? "border-[#C6A77B] text-[#C6A77B]"
-                  : "border-transparent text-[#F3EDE4]/65 hover:text-[#F3EDE4]"
-              }`}
-            >
-              {t.home.videoGalleryTab}
-            </button>
-          </div>
-
-          {galleryTab === "photos" && (
-            <div className="mb-8 flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2">
               {GALLERY_CATEGORIES.map((cat) => (
                 <button
                   key={cat}
@@ -704,11 +673,9 @@ export function HomePage() {
                 </button>
               ))}
             </div>
-          )}
+          </div>
 
-          {galleryTab === "photos" ? (
-            galleryItems.length ? (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-7">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-7">
             {galleryItems.map((item) => {
               const showingBefore = !!showBeforeIds[item.id];
               const imgSrc =
@@ -754,15 +721,7 @@ export function HomePage() {
                 </div>
               );
             })}
-              </div>
-            ) : (
-              <div className="rounded-3xl border border-[#C6A77B]/20 bg-[#252321]/60 px-6 py-16 text-center text-sm text-[#F3EDE4]/65">
-                {t.home.photoGalleryEmpty}
-              </div>
-            )
-          ) : (
-            <VideoGallery />
-          )}
+          </div>
         </div>
       </section>
 

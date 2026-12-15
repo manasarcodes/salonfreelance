@@ -85,9 +85,6 @@ export interface TranslationDictionary {
     book: string;
     galleryEyebrow: string;
     galleryTitle: string;
-    photoGalleryTab: string;
-    videoGalleryTab: string;
-    photoGalleryEmpty: string;
     clientConsentVerified: string;
     viewAfter: string;
     compareBefore: string;
@@ -443,9 +440,6 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       book: "Book",
       galleryEyebrow: "Real Client Results",
       galleryTitle: "Featured Transformations",
-      photoGalleryTab: "Photo Gallery",
-      videoGalleryTab: "Video Gallery",
-      photoGalleryEmpty: "Published photo transformations will appear here.",
       clientConsentVerified: "Client Consent Verified",
       viewAfter: "View After",
       compareBefore: "Compare Before",
@@ -851,9 +845,6 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       book: "ಬುಕ್ ಮಾಡಿ",
       galleryEyebrow: "ನೈಜ ಗ್ರಾಹಕರ ಫಲಿತಾಂಶಗಳು",
       galleryTitle: "ಪ್ರಮುಖ ರೂಪಾಂತರಗಳು",
-      photoGalleryTab: "ಫೋಟೋ ಗ್ಯಾಲರಿ",
-      videoGalleryTab: "ವೀಡಿಯೊ ಗ್ಯಾಲರಿ",
-      photoGalleryEmpty: "ಪ್ರಕಟಿತ ಫೋಟೋ ರೂಪಾಂತರಗಳು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.",
       clientConsentVerified: "ಗ್ರಾಹಕರ ಒಪ್ಪಿಗೆ ಪರಿಶೀಲಿಸಲಾಗಿದೆ",
       viewAfter: "ನಂತರದ್ದನ್ನು ನೋಡಿ",
       compareBefore: "ಹಿಂದಿನದನ್ನು ಹೋಲಿಸಿ",
