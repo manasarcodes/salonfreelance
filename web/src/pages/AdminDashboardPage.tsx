@@ -7,6 +7,7 @@ import {
   CalendarDays,
   Check,
   CheckCircle2,
+  Clapperboard,
   Clock3,
   LayoutDashboard,
   LogOut,
@@ -26,6 +27,7 @@ import {
   X,
   XCircle,
 } from "lucide-react";
+import { AdminVideoGallery } from "../components/AdminVideoGallery";
 import { formatCurrency } from "../config/theme";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
@@ -50,6 +52,7 @@ type Section =
   | "Women's Services"
   | "Stylists & Staff"
   | "Gallery Management"
+  | "Video Gallery"
   | "Offers & Discounts"
   | "WhatsApp Studio"
   | "Payments & Transactions"
@@ -66,6 +69,7 @@ const NAV_ITEMS: { label: Section; icon: typeof LayoutDashboard; group?: string 
   { label: "Women's Services", icon: Sparkles },
   { label: "Stylists & Staff", icon: UserRound, group: "OPERATIONS" },
   { label: "Gallery Management", icon: Sparkles },
+  { label: "Video Gallery", icon: Clapperboard },
   { label: "Offers & Discounts", icon: Tag },
   { label: "WhatsApp Studio", icon: Activity },
   { label: "Payments & Transactions", icon: WalletCards, group: "FINANCE" },
@@ -699,7 +703,7 @@ export function AdminDashboardPage() {
                   setActive(item.label);
                   setMobile(false);
                 }}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[12px] text-left transition cursor-pointer mb-0.5 ${
+                className={`w-full flex items-center gap-3 ${item.label === "Video Gallery" ? "ml-3 w-[calc(100%_-_0.75rem)] border-l border-white/15 pl-4" : "px-3"} py-2.5 rounded-xl text-[12px] text-left transition cursor-pointer mb-0.5 ${
                   active === item.label
                     ? "bg-[#C6A77B] text-[#252321] font-medium"
                     : "text-white/65 hover:bg-white/8 hover:text-white"
@@ -1735,6 +1739,8 @@ export function AdminDashboardPage() {
               ))}
             </div>
           )}
+
+          {active === "Video Gallery" && <AdminVideoGallery />}
 
           {/* PAYMENTS & TRANSACTIONS */}
           {active === "Payments & Transactions" && (
