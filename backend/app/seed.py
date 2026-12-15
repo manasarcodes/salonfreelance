@@ -203,6 +203,7 @@ REQUIRED_MIGRATED_COLUMNS: tuple[tuple[str, str, str], ...] = (
     ("staff", "gender", "VARCHAR(16) NOT NULL DEFAULT 'female'"),
     ("payments", "razorpay_order_id", "VARCHAR(120)"),
     ("payments", "razorpay_payment_id", "VARCHAR(120)"),
+    ("video_gallery_items", "published", "BOOLEAN NOT NULL DEFAULT FALSE"),
 )
 
 
@@ -248,8 +249,20 @@ def _apply_schema_updates_sync(sync_conn) -> None:
         _, missing_columns, missing_indexes = _inspect_schema_gaps_sync(sync_conn)
 
     if_not_exists = "IF NOT EXISTS " if is_pg else ""
+    legacy_video_status = False
+    if any(table == "video_gallery_items" and column == "published" for table, column, _ in missing_columns):
+        video_columns = {column["name"] for column in inspect(sync_conn).get_columns("video_gallery_items")}
+        legacy_video_status = "status" in video_columns
+
     for table, column, ddl_type in missing_columns:
         sync_conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {if_not_exists}{column} {ddl_type}"))
+    if legacy_video_status:
+        sync_conn.execute(
+            text(
+                "UPDATE video_gallery_items SET published = "
+                "CASE WHEN status = 'published' THEN TRUE ELSE FALSE END"
+            )
+        )
 
     index_col_map = {
         "ix_payments_razorpay_order_id": "razorpay_order_id",
