@@ -3,7 +3,10 @@ import hmac
 import json
 from decimal import Decimal
 
-import httpx
+import anyio
+import razorpay
+import razorpay.errors
+import requests
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request, Response, status
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,11 +21,13 @@ from app.schemas.salon import (
     BookingOut,
     BookingReschedule,
     BookingStatusUpdate,
+    CreateOrderRequest,
     PaymentOut,
     PaymentOrderOut,
     PaymentOrderRequest,
     PaymentVerifyRequest,
     PaymentWebhookPayload,
+    StandalonePaymentVerifyOut,
 )
 from app.services.booking import (
     create_booking_atomic,
@@ -150,24 +155,70 @@ async def change_booking_status(
     return serialize_booking(appt)
 
 
-@router.post("/payments/verify", response_model=PaymentOut)
-async def verify_payment(
-    payload: PaymentVerifyRequest,
-    db: AsyncSession = Depends(get_db),
-):
-    """Verify Razorpay's checkout signature before marking a payment paid."""
-    settings = get_settings()
-    res = await db.execute(select(Payment).where(Payment.appointment_id == payload.appointment_id))
-    payment = res.scalar_one_or_none()
-    if not payment:
-        raise HTTPException(status_code=404, detail="Payment record not found")
+def _get_razorpay_client(key_id: str, key_secret: str) -> razorpay.Client:
+    """Build a configured Razorpay SDK client or fail with 401 when credentials are missing."""
+    if not key_id or not key_secret:
+        raise HTTPException(status_code=401, detail="Razorpay credentials are not configured on the server")
+    return razorpay.Client(auth=(key_id, key_secret))
 
+
+async def _create_razorpay_order(
+    amount_paise: int,
+    currency: str,
+    receipt: str,
+    notes: dict[str, str] | None = None,
+) -> tuple[dict, str]:
+    """Create a Razorpay order via the official SDK, validating amount >= 100 paise."""
+    if amount_paise < 100:
+        raise HTTPException(status_code=400, detail="Minimum order amount is 100 paise (INR 1.00)")
+
+    settings = get_settings()
+    client = _get_razorpay_client(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET)
+    order_payload: dict = {
+        "amount": amount_paise,
+        "currency": (currency or "INR").upper(),
+        "receipt": receipt[:40] if receipt else "lumiere_receipt",
+    }
+    if notes:
+        order_payload["notes"] = notes
+
+    try:
+        order = await anyio.to_thread.run_sync(client.order.create, order_payload)
+    except razorpay.errors.BadRequestError as exc:
+        msg = str(exc) or "Razorpay rejected the order request"
+        if "authentication" in msg.lower() or "unauthorized" in msg.lower() or "key" in msg.lower():
+            raise HTTPException(status_code=401, detail="Razorpay authentication failed") from exc
+        raise HTTPException(status_code=400, detail=msg) from exc
+    except (razorpay.errors.ServerError, razorpay.errors.GatewayError, requests.RequestException) as exc:
+        raise HTTPException(status_code=500, detail="Razorpay API error while creating order") from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail="Unexpected error creating Razorpay order") from exc
+
+    return order, settings.RAZORPAY_KEY_ID
+
+
+async def _verify_razorpay_signature_and_persist(
+    payload: PaymentVerifyRequest,
+    db: AsyncSession,
+) -> PaymentOut | StandalonePaymentVerifyOut:
+    """Verify HMAC-SHA256(order_id|payment_id, KEY_SECRET) before marking payment paid."""
+    settings = get_settings()
     if not settings.RAZORPAY_KEY_SECRET:
-        raise HTTPException(status_code=503, detail="Razorpay is not configured on the server")
+        raise HTTPException(status_code=401, detail="Razorpay secret is not configured on the server")
     if not payload.razorpay_order_id or not payload.razorpay_payment_id or not payload.razorpay_signature:
         raise HTTPException(status_code=400, detail="Razorpay verification fields are required")
-    if payment.razorpay_order_id != payload.razorpay_order_id:
-        raise HTTPException(status_code=400, detail="Razorpay order does not match this appointment")
+
+    payment: Payment | None = None
+    if payload.appointment_id is not None:
+        res = await db.execute(select(Payment).where(Payment.appointment_id == payload.appointment_id))
+        payment = res.scalar_one_or_none()
+        if not payment:
+            raise HTTPException(status_code=404, detail="Payment record not found")
+        if payment.razorpay_order_id != payload.razorpay_order_id:
+            raise HTTPException(status_code=400, detail="Razorpay order does not match this appointment")
+    else:
+        res = await db.execute(select(Payment).where(Payment.razorpay_order_id == payload.razorpay_order_id))
+        payment = res.scalar_one_or_none()
 
     expected_sig = hmac.new(
         settings.RAZORPAY_KEY_SECRET.encode("utf-8"),
@@ -177,54 +228,42 @@ async def verify_payment(
     if not hmac.compare_digest(expected_sig, payload.razorpay_signature):
         raise HTTPException(status_code=400, detail="Invalid Razorpay payment signature")
 
-    payment.razorpay_payment_id = payload.razorpay_payment_id
-    payment.status = "paid"
-    await db.commit()
-    await db.refresh(payment)
-    return PaymentOut.model_validate(payment)
+    if payment:
+        payment.razorpay_payment_id = payload.razorpay_payment_id
+        payment.status = "paid"
+        await db.commit()
+        await db.refresh(payment)
+        return PaymentOut.model_validate(payment)
+
+    return StandalonePaymentVerifyOut(
+        verified=True,
+        status="paid",
+        razorpay_order_id=payload.razorpay_order_id,
+        razorpay_payment_id=payload.razorpay_payment_id,
+    )
 
 
-@router.post("/payments/order", response_model=PaymentOrderOut)
-async def create_payment_order(
-    payload: PaymentOrderRequest,
-    db: AsyncSession = Depends(get_db),
-):
-    """Create the Razorpay order server-side; the secret never reaches the browser."""
-    settings = get_settings()
-    if not settings.RAZORPAY_KEY_ID or not settings.RAZORPAY_KEY_SECRET:
-        raise HTTPException(status_code=503, detail="Razorpay is not configured on the server")
-
-    res = await db.execute(select(Payment).where(Payment.appointment_id == payload.appointment_id))
+async def _create_order_for_appointment(appointment_id: int, db: AsyncSession) -> PaymentOrderOut:
+    """Create and persist a Razorpay order for an existing pending appointment payment."""
+    res = await db.execute(select(Payment).where(Payment.appointment_id == appointment_id))
     payment = res.scalar_one_or_none()
     if not payment:
         raise HTTPException(status_code=404, detail="Payment record not found")
     if payment.status != "pending":
         raise HTTPException(status_code=409, detail="This payment is no longer pending")
 
-    amount_paise = int((Decimal(payment.amount) * 100).quantize(Decimal("1")))
-    appointment_res = await db.execute(select(Appointment).where(Appointment.id == payload.appointment_id))
+    appointment_res = await db.execute(select(Appointment).where(Appointment.id == appointment_id))
     appointment = appointment_res.scalar_one_or_none()
     if not appointment:
         raise HTTPException(status_code=404, detail="Appointment not found")
 
-    try:
-        async with httpx.AsyncClient(timeout=15) as client:
-            response = await client.post(
-                "https://api.razorpay.com/v1/orders",
-                auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET),
-                json={
-                    "amount": amount_paise,
-                    "currency": "INR",
-                    "receipt": appointment.booking_ref,
-                    "notes": {"appointment_id": str(appointment.id), "booking_ref": appointment.booking_ref},
-                },
-            )
-    except httpx.HTTPError as exc:
-        raise HTTPException(status_code=502, detail="Unable to reach Razorpay") from exc
-    if response.status_code >= 400:
-        raise HTTPException(status_code=502, detail="Razorpay rejected the order request")
-
-    order = response.json()
+    amount_paise = int((Decimal(payment.amount) * 100).quantize(Decimal("1")))
+    order, key_id = await _create_razorpay_order(
+        amount_paise=amount_paise,
+        currency="INR",
+        receipt=appointment.booking_ref,
+        notes={"appointment_id": str(appointment.id), "booking_ref": appointment.booking_ref},
+    )
     payment.razorpay_order_id = order["id"]
     payment.provider_reference = order["id"]
     await db.commit()
@@ -233,7 +272,58 @@ async def create_payment_order(
         order_id=order["id"],
         amount=amount_paise,
         currency="INR",
-        key_id=settings.RAZORPAY_KEY_ID,
+        key_id=key_id,
+    )
+
+
+@router.post("/payments/verify", response_model=PaymentOut | StandalonePaymentVerifyOut)
+async def verify_payment(
+    payload: PaymentVerifyRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    """Verify Razorpay's checkout signature before marking a payment paid."""
+    return await _verify_razorpay_signature_and_persist(payload, db)
+
+
+@router.post("/verify-payment", response_model=PaymentOut | StandalonePaymentVerifyOut)
+async def verify_payment_standard(
+    payload: PaymentVerifyRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    """Standard Razorpay verification alias sharing server signature verification."""
+    return await _verify_razorpay_signature_and_persist(payload, db)
+
+
+@router.post("/payments/order", response_model=PaymentOrderOut)
+async def create_payment_order(
+    payload: PaymentOrderRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    """Create the Razorpay order server-side; the secret never reaches the browser."""
+    return await _create_order_for_appointment(payload.appointment_id, db)
+
+
+@router.post("/create-order", response_model=PaymentOrderOut)
+async def create_order_standard(
+    payload: CreateOrderRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    """Standard Razorpay order endpoint for appointments or standalone INR/currency orders."""
+    if payload.appointment_id is not None:
+        return await _create_order_for_appointment(payload.appointment_id, db)
+    if payload.amount is None:
+        raise HTTPException(status_code=400, detail="Either appointment_id or amount (in paise) is required")
+    order, key_id = await _create_razorpay_order(
+        amount_paise=payload.amount,
+        currency=payload.currency,
+        receipt=payload.receipt,
+    )
+    return PaymentOrderOut(
+        appointment_id=None,
+        order_id=order["id"],
+        amount=int(order.get("amount", payload.amount)),
+        currency=str(order.get("currency", payload.currency)),
+        key_id=key_id,
     )
 
 

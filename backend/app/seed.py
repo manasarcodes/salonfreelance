@@ -385,6 +385,11 @@ async def seed_database() -> None:
         has_service = (await db.execute(select(Service.id).limit(1))).first() is not None
         if has_user or has_service:
             await ensure_unisex_catalog(ensure_schema=False)
+            nail_res = await db.execute(select(Service).where(Service.name == "Atelier Nail Care"))
+            nail_svc = nail_res.scalar_one_or_none()
+            if nail_svc and Decimal(nail_svc.price) == Decimal("599.00"):
+                nail_svc.price = Decimal("1.00")
+                await db.commit()
             return
 
         # 1. Salon Settings & Cancellation Policy
@@ -532,7 +537,7 @@ async def seed_database() -> None:
                 "Precision cuticle refinement, warm mineral soak, botanical oil massage, and sheer champagne "
                 "or espresso gel polish."
             ),
-            price=Decimal("599.00"),
+            price=Decimal("1.00"),
             duration_minutes=45,
             image_url="/images/service-nails.jpg",
             active=True,

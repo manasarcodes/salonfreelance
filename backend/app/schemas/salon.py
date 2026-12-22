@@ -271,7 +271,7 @@ class BookingOut(BaseModel):
 
 
 class PaymentVerifyRequest(BaseModel):
-    appointment_id: int
+    appointment_id: int | None = None
     provider_reference: str | None = None
     signature: str | None = None
     razorpay_order_id: str | None = None
@@ -283,12 +283,26 @@ class PaymentOrderRequest(BaseModel):
     appointment_id: int
 
 
+class CreateOrderRequest(BaseModel):
+    appointment_id: int | None = None
+    amount: int | None = None
+    currency: str = "INR"
+    receipt: str = "lumiere_receipt"
+
+
 class PaymentOrderOut(BaseModel):
-    appointment_id: int
+    appointment_id: int | None = None
     order_id: str
     amount: int
     currency: str
     key_id: str
+
+
+class StandalonePaymentVerifyOut(BaseModel):
+    verified: bool
+    status: str
+    razorpay_order_id: str
+    razorpay_payment_id: str
 
 
 class PaymentWebhookPayload(BaseModel):
