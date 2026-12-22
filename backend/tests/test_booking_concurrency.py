@@ -371,3 +371,94 @@ async def test_phone_registration_and_phone_login(test_client: AsyncClient):
     assert login_res.status_code == 200
     assert login_res.json()["user"]["name"] == "Tara Rao"
 
+
+async def test_razorpay_order_and_signature_verification(test_client: AsyncClient, monkeypatch):
+    from app.api.routes import bookings as bookings_route
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "RAZORPAY_KEY_ID", "rzp_test_unit_key")
+    monkeypatch.setattr(settings, "RAZORPAY_KEY_SECRET", "unit_test_secret_12345")
+
+    class FakeOrders:
+        def create(self, data):
+            return {"id": "order_test_001", "amount": data["amount"], "currency": data["currency"]}
+
+    class FakeClient:
+        orders = FakeOrders()
+
+        def __init__(self, auth=None):
+            self.order = self.orders
+
+    monkeypatch.setattr(bookings_route.razorpay, "Client", FakeClient)
+
+    # Amount < 100 paise must fail with 400
+    too_small = await test_client.post(
+        "/api/create-order",
+        json={"amount": 50, "currency": "INR", "receipt": "rcpt_small"},
+    )
+    assert too_small.status_code == 400
+
+    # Create booking and order for appointment
+    target_day = _next_open_day()
+    slot_16 = datetime.combine(target_day, time(16, 0), tzinfo=SALON_TZ).isoformat()
+    booking_res = await test_client.post(
+        "/api/bookings",
+        json={
+            "service_ids": [1],
+            "staff_id": 1,
+            "start_at": slot_16,
+            "customer_name": "Rhea Kapoor",
+            "customer_phone": "+919822223333",
+            "customer_email": "rhea@example.com",
+            "pay_now": True,
+        },
+    )
+    assert booking_res.status_code == 201
+    appt_id = booking_res.json()["id"]
+
+    order_res = await test_client.post("/api/payments/order", json={"appointment_id": appt_id})
+    assert order_res.status_code == 200
+    order_data = order_res.json()
+    assert order_data["order_id"] == "order_test_001"
+    assert order_data["amount"] == 79900
+    assert order_data["currency"] == "INR"
+    assert order_data["key_id"] == "rzp_test_unit_key"
+
+    # Mismatched signature must fail with 400
+    bad_verify = await test_client.post(
+        "/api/verify-payment",
+        json={
+            "appointment_id": appt_id,
+            "razorpay_order_id": "order_test_001",
+            "razorpay_payment_id": "pay_test_999",
+            "razorpay_signature": "deadbeef",
+        },
+    )
+    assert bad_verify.status_code == 400
+
+    # Missing fields must fail with 400
+    missing_verify = await test_client.post(
+        "/api/verify-payment",
+        json={"appointment_id": appt_id, "razorpay_order_id": "order_test_001"},
+    )
+    assert missing_verify.status_code == 400
+
+    # Valid HMAC-SHA256 signature marks payment paid
+    valid_sig = hmac.new(
+        b"unit_test_secret_12345",
+        b"order_test_001|pay_test_999",
+        hashlib.sha256,
+    ).hexdigest()
+    good_verify = await test_client.post(
+        "/api/verify-payment",
+        json={
+            "appointment_id": appt_id,
+            "razorpay_order_id": "order_test_001",
+            "razorpay_payment_id": "pay_test_999",
+            "razorpay_signature": valid_sig,
+        },
+    )
+    assert good_verify.status_code == 200
+    assert good_verify.json()["status"] == "paid"
+    assert good_verify.json()["razorpay_payment_id"] == "pay_test_999"
+

@@ -9,7 +9,12 @@ backend/.venv/
 *.sqlite
 *.sqlite3
 backend/.env
+web/.env
 .env
+.env.*
+!.env.example
+!backend/.env.example
+!web/.env.example
 
 # Node / Web / Mobile / Workspaces
 node_modules/

@@ -104,7 +104,7 @@ export interface PaymentInfo {
 }
 
 export interface PaymentOrder {
-  appointment_id: number;
+  appointment_id?: number | null;
   order_id: string;
   amount: number;
   currency: string;
