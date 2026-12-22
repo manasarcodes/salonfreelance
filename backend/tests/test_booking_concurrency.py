@@ -381,13 +381,26 @@ async def test_razorpay_order_and_signature_verification(test_client: AsyncClien
 
     class FakeOrders:
         def create(self, data):
+            assert data.get("payment_capture") == 1
             return {"id": "order_test_001", "amount": data["amount"], "currency": data["currency"]}
+
+    class FakePayments:
+        status_by_id = {"pay_test_999": "captured", "pay_test_fail": "failed"}
+
+        def fetch(self, payment_id):
+            st = self.status_by_id.get(payment_id, "captured")
+            return {"id": payment_id, "status": st, "amount": 79900, "error_description": "Bank declined"}
+
+        def capture(self, payment_id, amount):
+            return {"id": payment_id, "status": "captured", "amount": amount}
 
     class FakeClient:
         orders = FakeOrders()
+        payments = FakePayments()
 
         def __init__(self, auth=None):
             self.order = self.orders
+            self.payment = self.payments
 
     monkeypatch.setattr(bookings_route.razorpay, "Client", FakeClient)
 
@@ -443,7 +456,24 @@ async def test_razorpay_order_and_signature_verification(test_client: AsyncClien
     )
     assert missing_verify.status_code == 400
 
-    # Valid HMAC-SHA256 signature marks payment paid
+    # Failed payment in Razorpay must fail with 400 even if signature matches
+    fail_sig = hmac.new(
+        b"unit_test_secret_12345",
+        b"order_test_001|pay_test_fail",
+        hashlib.sha256,
+    ).hexdigest()
+    failed_verify = await test_client.post(
+        "/api/verify-payment",
+        json={
+            "appointment_id": appt_id,
+            "razorpay_order_id": "order_test_001",
+            "razorpay_payment_id": "pay_test_fail",
+            "razorpay_signature": fail_sig,
+        },
+    )
+    assert failed_verify.status_code == 400
+
+    # Valid HMAC-SHA256 signature and captured Razorpay payment marks payment paid
     valid_sig = hmac.new(
         b"unit_test_secret_12345",
         b"order_test_001|pay_test_999",

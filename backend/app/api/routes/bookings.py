@@ -178,6 +178,7 @@ async def _create_razorpay_order(
         "amount": amount_paise,
         "currency": (currency or "INR").upper(),
         "receipt": receipt[:40] if receipt else "lumiere_receipt",
+        "payment_capture": 1,
     }
     if notes:
         order_payload["notes"] = notes
@@ -227,6 +228,33 @@ async def _verify_razorpay_signature_and_persist(
     ).hexdigest()
     if not hmac.compare_digest(expected_sig, payload.razorpay_signature):
         raise HTTPException(status_code=400, detail="Invalid Razorpay payment signature")
+
+    if settings.RAZORPAY_KEY_ID:
+        client = _get_razorpay_client(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET)
+        try:
+            rzp_payment = await anyio.to_thread.run_sync(client.payment.fetch, payload.razorpay_payment_id)
+            rzp_status = str(rzp_payment.get("status") or "").lower()
+            if rzp_status == "failed":
+                detail = rzp_payment.get("error_description") or "Razorpay reported this transaction failed"
+                raise HTTPException(status_code=400, detail=detail)
+            if rzp_status == "authorized":
+                capture_amount = int(rzp_payment.get("amount") or (int(Decimal(payment.amount) * 100) if payment else 0))
+                if capture_amount >= 100:
+                    captured = await anyio.to_thread.run_sync(
+                        client.payment.capture, payload.razorpay_payment_id, capture_amount
+                    )
+                    rzp_status = str(captured.get("status") or rzp_status).lower()
+            if rzp_status and rzp_status != "captured":
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Payment is not captured in Razorpay (status: {rzp_status})",
+                )
+        except HTTPException:
+            raise
+        except razorpay.errors.BadRequestError as exc:
+            raise HTTPException(status_code=400, detail=str(exc) or "Unable to verify Razorpay payment") from exc
+        except (razorpay.errors.ServerError, razorpay.errors.GatewayError, requests.RequestException) as exc:
+            raise HTTPException(status_code=500, detail="Razorpay API error while verifying payment") from exc
 
     if payment:
         payment.razorpay_payment_id = payload.razorpay_payment_id

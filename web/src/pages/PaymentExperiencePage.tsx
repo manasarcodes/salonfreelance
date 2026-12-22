@@ -178,7 +178,7 @@ export function PaymentExperiencePage() {
         throw new Error("Razorpay Checkout script is unavailable.");
       }
 
-      const publicKey = import.meta.env.VITE_RAZORPAY_KEY_ID || order.key_id;
+      const publicKey = order.key_id || import.meta.env.VITE_RAZORPAY_KEY_ID;
       if (!publicKey) {
         throw new Error("Razorpay Key ID is not configured.");
       }
